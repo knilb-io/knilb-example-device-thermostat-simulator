@@ -61,8 +61,9 @@ class Call:
 
 def _answer(thermostat: Thermostat, step: Step) -> tuple[int, dict[str, Any]]:
     if step.operation_id == "getStatus":
-        thermostat.start_case()
         return 200, {"online": True, "firmware_version": FIRMWARE_VERSION}
+    if step.operation_id == "resetThermostat":
+        return 200, {"celsius": thermostat.reset()}
     if step.operation_id == "getTemperature":
         return 200, {"celsius": thermostat.temperature()}
     if step.operation_id == "setSetpoint":
@@ -1047,10 +1048,10 @@ def _how_it_works(view: View, base_url: str) -> str:
 temperature it answers comes from one fixed equation.</p>
 <h3>The API</h3>
 {_api(current)}
-<p>Try it: set run {current}, read the status and then the temperature. Repeat it as
-often as you like and the answer is the same.</p>
+<p>Try it: set run {current}, reset the thermostat and read the temperature. Repeat
+the reset and the read as often as you like and the answer is the same.</p>
 <pre><code>{put}
-curl {base_url}/status
+curl -X POST {base_url}/reset
 curl {base_url}/temperature     # {{"celsius": {answer}}}, every time</code></pre>
 <h3>What the simulator keeps</h3>
 <p>Three values, held in memory by the one simulator process. Nothing is written to
@@ -1062,9 +1063,9 @@ the length of the series the charts below draw. Any other run gets a 422.</td>
 <td>The simulator restarts</td></tr>
 <tr><td>Setpoint</td><td>{DEFAULT_SETPOINT:g} °C</td>
 <td><code>POST /setpoint</code></td>
-<td><code>GET /status</code> or <code>PUT /simulator/run</code></td></tr>
+<td><code>POST /reset</code> or <code>PUT /simulator/run</code></td></tr>
 <tr><td>Read count</td><td>0</td><td>Each <code>GET /temperature</code> adds 1</td>
-<td>The setpoint changes to a new value, <code>GET /status</code> or
+<td>The setpoint changes to a new value, <code>POST /reset</code> or
 <code>PUT /simulator/run</code></td></tr>
 </table>
 <p>This page never changes them. Its run buttons (<code>?preview=</code>) and the
@@ -1078,9 +1079,9 @@ the room's {DEFAULT_SETPOINT:g} °C, by 0.06 °C times the square of the distanc
 wobble.</li>
 <li><b>Creep</b>: each further read at the same setpoint reads a little higher, up
 to 0.6 °C. A new setpoint starts the count again.</li>
-<li>Each <code>GET /status</code> puts the setpoint back to
-{DEFAULT_SETPOINT:g} °C and reads count from 0. Every plan calls it first, so
-every case starts from the same state.</li>
+<li><code>POST /reset</code> puts the setpoint back to {DEFAULT_SETPOINT:g} °C and
+reads count from 0. Every plan calls it in its Setup clause, so every case starts
+from the same state. <code>GET /status</code> only reads.</li>
 </ul>
 <p>Nothing else goes in: no clock, no random numbers, no memory of earlier runs.
 The same run, setpoint and read give the same reading on any machine, any day, so

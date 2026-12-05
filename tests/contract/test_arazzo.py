@@ -148,7 +148,8 @@ def test_files_fit_the_import(path: Path) -> None:
     ids = [w["workflowId"] for w in document["workflows"]]
     assert len(ids) == len(set(ids))
     (case,) = cases(document)
-    assert clauses(document, case)[0][0]["operationId"] == "getStatus"
+    setup = clauses(document, case)[0]
+    assert [s["operationId"] for s in setup] == ["getStatus", "resetThermostat"]
     for workflow in document["workflows"]:
         assert len(workflow["summary"]) <= 80
         assert len(workflow.get("description", "")) <= 255

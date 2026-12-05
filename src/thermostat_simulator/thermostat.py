@@ -42,11 +42,12 @@ class Thermostat:
             self._read = 0
         return self.state()
 
-    def start_case(self) -> None:
-        """For ``GET /status``: the setpoint goes back to its default, reads to zero."""
+    def reset(self) -> float:
+        """For ``POST /reset``: the setpoint back to its default, reads to zero."""
         with self._lock:
             self._setpoint = DEFAULT_SETPOINT
             self._read = 0
+            return self._setpoint
 
     def temperature(self) -> float:
         """The next reading at the current setpoint."""

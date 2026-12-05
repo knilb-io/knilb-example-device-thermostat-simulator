@@ -1,6 +1,7 @@
 # The setpoint hold: the same setpoint in every clause.
 #
-# The setup reads the status, which starts the case at 21 °C. Each of the five
+# The setup checks the thermostat is online and resets it with POST /reset, back
+# to 21 °C. Each of the five
 # sequence clauses then sends 23 °C and reads the temperature. Only the first
 # clause changes the setpoint, so the reading creeps up from clause to clause as
 # the thermostat holds it.
@@ -21,7 +22,7 @@ workflows:
   - workflowId: setpoint-hold
     summary: Setpoint hold
     description: Check the thermostat is online, then send 23 °C and read the temperature, five times.
-    dependsOn: [thermostat-online]
+    dependsOn: [reset-thermostat]
     steps:
       - stepId: run-hold-1
         workflowId: hold-1
@@ -33,14 +34,19 @@ workflows:
         workflowId: hold-4
       - stepId: run-hold-5
         workflowId: hold-5
-  - workflowId: thermostat-online
-    summary: Thermostat is online
+  - workflowId: reset-thermostat
+    summary: Thermostat is online and reset
     steps:
       - stepId: read-status
         operationId: getStatus
         successCriteria:
           - condition: $statusCode == 200
           - condition: $response.body#/online == true
+      - stepId: reset
+        operationId: resetThermostat
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21
   - workflowId: hold-1
     summary: Hold 23 °C, reading 1
     steps:

@@ -95,6 +95,8 @@ jobs:
           test "$(curl -sf localhost:8000/temperature)" = '{"celsius":21.2}'
           curl -sf -X POST localhost:8000/setpoint -H 'Content-Type: application/json' -d '{"celsius": 17}'
           test "$(curl -sf localhost:8000/temperature)" = '{"celsius":18.2}'
+          test "$(curl -sf -X POST localhost:8000/reset)" = '{"celsius":21.0}'
+          test "$(curl -sf localhost:8000/simulator)" = '{"run":1,"setpoint":21.0,"read":0}'
           test "$(curl -sf -X PUT localhost:8000/simulator/run -H 'Content-Type: application/json' -d '{"run": 40}')" = '{"run":40,"setpoint":21.0,"read":0}'
           test "$(curl -sf localhost:8000/temperature)" = '{"celsius":22.0}'
           curl -sf localhost:8000/ | grep -q 'Simulator on run <b>40</b> of 40'

@@ -156,11 +156,13 @@ def create_app(thermostat: Thermostat | None = None) -> FastAPI:
         "/status",
         operation_id="getStatus",
         summary="Read the status",
-        description="Puts the setpoint back to 21 °C and starts counting reads again.",
+        description=(
+            "Whether the thermostat is online, and its firmware version. "
+            "Changes nothing."
+        ),
         response_model=Status,
     )
     def get_status() -> Status:
-        thermostat.start_case()
         return Status(online=True, firmware_version=FIRMWARE_VERSION)
 
     @app.get(
@@ -178,7 +180,7 @@ def create_app(thermostat: Thermostat | None = None) -> FastAPI:
         operation_id="setSetpoint",
         summary="Change the setpoint",
         description=(
-            "The setpoint holds until it is changed again or GET /status is called."
+            "The setpoint holds until it is changed again or POST /reset is called."
         ),
         response_model=Setpoint,
         responses={
@@ -190,6 +192,16 @@ def create_app(thermostat: Thermostat | None = None) -> FastAPI:
     )
     def set_setpoint(setpoint: Setpoint) -> Setpoint:
         return Setpoint(celsius=thermostat.set_setpoint(setpoint.celsius))
+
+    @app.post(
+        "/reset",
+        operation_id="resetThermostat",
+        summary="Reset the thermostat",
+        description="Puts the setpoint back to 21 °C and starts counting reads again.",
+        response_model=Setpoint,
+    )
+    def reset() -> Setpoint:
+        return Setpoint(celsius=thermostat.reset())
 
     @app.get("/simulator", include_in_schema=False)
     def get_simulator() -> SimulatorState:

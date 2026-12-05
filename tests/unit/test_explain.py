@@ -13,9 +13,11 @@ def test_the_rows_fold_repeated_clauses() -> None:
     assert [
         (r.label, r.request, r.check) for p in plans() for r in explain.rows(p)
     ] == [
-        ("Steps", "GET /status", "online is true"),
-        ("", "GET /temperature", "celsius 20 to 24"),
         ("Setup", "GET /status", "online is true"),
+        ("", "POST /reset", "celsius is 21"),
+        ("Steps", "GET /temperature", "celsius 20 to 24"),
+        ("Setup", "GET /status", "online is true"),
+        ("", "POST /reset", "celsius is 21"),
         (
             "Sequence ×9",
             'POST /setpoint {"celsius": 17…25}',
@@ -23,9 +25,11 @@ def test_the_rows_fold_repeated_clauses() -> None:
         ),
         ("", "GET /temperature", "celsius within 2.5 of the value sent"),
         ("Setup", "GET /status", "online is true"),
+        ("", "POST /reset", "celsius is 21"),
         ("Sequence ×5", 'POST /setpoint {"celsius": 23}', "celsius is the value sent"),
         ("", "GET /temperature", "celsius within 2.5 of the value sent"),
         ("Setup", "GET /status", "online is true"),
+        ("", "POST /reset", "celsius is 21"),
         ("Sequence ×6", "GET /temperature", "celsius 20 to 24"),
     ]
 

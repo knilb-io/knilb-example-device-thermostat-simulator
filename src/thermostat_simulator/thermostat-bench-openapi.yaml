@@ -9,10 +9,10 @@ info:
   title: Thermostat bench API
   version: 1.0.0
   description: >-
-    A bench thermostat with two reads and a setpoint. Readings follow a fixed
+    A bench thermostat with two reads, a setpoint and a reset. Readings follow a fixed
     script, so a series of test runs reads the same values every time it is
-    repeated. Each GET /status also puts the setpoint back to 21 °C and the read
-    count to 0. No authentication: bench LAN only.
+    repeated. POST /reset puts the setpoint back to 21 °C and the read count to
+    0; every test plan calls it in its setup. No authentication: bench LAN only.
 servers:
   - url: http://localhost:8000
     description: thermostat-sim serve, on the same machine
@@ -21,7 +21,7 @@ paths:
     get:
       operationId: getStatus
       summary: Read the status
-      description: Puts the setpoint back to 21 °C and starts counting reads again.
+      description: Whether the thermostat is online, and its firmware version. Changes nothing.
       responses:
         '200':
           description: Successful Response
@@ -45,7 +45,7 @@ paths:
     post:
       operationId: setSetpoint
       summary: Change the setpoint
-      description: The setpoint holds until it is changed again or GET /status is called.
+      description: The setpoint holds until it is changed again or POST /reset is called.
       requestBody:
         required: true
         content:
@@ -65,6 +65,18 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /reset:
+    post:
+      operationId: resetThermostat
+      summary: Reset the thermostat
+      description: Puts the setpoint back to 21 °C and starts counting reads again.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Setpoint'
 components:
   schemas:
     Status:

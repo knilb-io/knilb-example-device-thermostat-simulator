@@ -17,6 +17,7 @@ OPERATIONS = {
     ("/status", "get"): "getStatus",
     ("/temperature", "get"): "getTemperature",
     ("/setpoint", "post"): "setSetpoint",
+    ("/reset", "post"): "resetThermostat",
 }
 
 
@@ -61,6 +62,7 @@ def test_responses_match_the_schemas(client: TestClient) -> None:
 
     check("Error", client.post("/setpoint", json={}).json())
     check("Setpoint", client.post("/setpoint", json={"celsius": 19.5}).json())
+    check("Setpoint", client.post("/reset").json())
     for run in range(1, RUNS + 1):
         client.put("/simulator/run", json={"run": run})
         check("Status", client.get("/status").json())

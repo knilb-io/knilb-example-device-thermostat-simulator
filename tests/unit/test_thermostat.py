@@ -32,10 +32,10 @@ def test_a_new_setpoint_starts_the_count_again(thermostat: Thermostat) -> None:
     assert thermostat.temperature() == reading(1, 17.0, 1)
 
 
-def test_a_case_starts_afresh(thermostat: Thermostat) -> None:
+def test_reset_starts_afresh(thermostat: Thermostat) -> None:
     thermostat.set_setpoint(25.0)
     thermostat.temperature()
-    thermostat.start_case()
+    assert thermostat.reset() == DEFAULT_SETPOINT
     state = thermostat.state()
     assert (state.setpoint, state.read) == (DEFAULT_SETPOINT, 0)
 

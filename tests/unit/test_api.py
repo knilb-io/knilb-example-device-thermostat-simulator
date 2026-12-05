@@ -12,17 +12,22 @@ def state(client: TestClient) -> dict[str, object]:
     return body
 
 
-def test_status_starts_a_case(client: TestClient) -> None:
+def test_status_only_reads(client: TestClient) -> None:
     client.post("/setpoint", json={"celsius": 25})
     client.get("/temperature")
     response = client.get("/status")
     assert response.status_code == 200
     assert response.json() == {"online": True, "firmware_version": FIRMWARE_VERSION}
-    assert state(client) == {
-        "run": 1,
-        "setpoint": 21.0,
-        "read": 0,
-    }
+    assert state(client) == {"run": 1, "setpoint": 25.0, "read": 1}
+
+
+def test_reset_starts_afresh(client: TestClient) -> None:
+    client.post("/setpoint", json={"celsius": 25})
+    client.get("/temperature")
+    response = client.post("/reset")
+    assert response.status_code == 200
+    assert response.json() == {"celsius": 21.0}
+    assert state(client) == {"run": 1, "setpoint": 21.0, "read": 0}
 
 
 def test_temperature_reads_the_script(client: TestClient) -> None:

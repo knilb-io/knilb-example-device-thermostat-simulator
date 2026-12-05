@@ -7,7 +7,7 @@ This is demonstration code for the [Knilb](https://www.knilb.com) test platform:
 The repository holds four things:
 
 - **The simulator**, `thermostat-sim`, a small FastAPI service.
-- **The Thermostat bench API**, [`thermostat-bench-openapi.yaml`](src/thermostat_simulator/thermostat-bench-openapi.yaml) (OpenAPI 3.1): two reads and a setpoint. This file is the source of truth. The simulator serves it unchanged, and a test fails if the simulator's routes would describe anything different.
+- **The Thermostat bench API**, [`thermostat-bench-openapi.yaml`](src/thermostat_simulator/thermostat-bench-openapi.yaml) (OpenAPI 3.1): two reads, a setpoint and a reset. This file is the source of truth. The simulator serves it unchanged, and a test fails if the simulator's routes would describe anything different.
 - **Four Arazzo files** in [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), each one a Knilb test plan: a daily check, a setpoint sweep, a setpoint hold and a soak. They ship with the simulator, which serves them at `/arazzo/<file>` and draws its explanation page from them.
 - **This README.**
 
@@ -54,21 +54,21 @@ reading = setpoint + error(setpoint) + drift(run) + soak(read)
 - **The setpoint.** The further it is from the room's 21 °C, the further the reading falls short of it: 0.06 °C times the square of the distance. In a sweep, the two ends read furthest from their setpoints.
 - **The read**: how many times the temperature has been read at this setpoint in the case. The reading creeps up over the reads, levelling off about 0.6 °C up, so a hold or a soak moves from clause to clause. Changing the setpoint to a new value starts the count again, so every clause of a sweep is a first read.
 
-**A case** starts with `GET /status`, which every Arazzo file reads first. It puts the setpoint back to 21 °C and starts counting reads again, so a reading never depends on what ran before it.
+**Every case resets first.** Each Arazzo file's Setup clause checks `GET /status`, which only reads, then calls `POST /reset`, which puts the setpoint back to 21 °C and starts counting reads again. So a reading never depends on what ran before it. If you write your own plans against the simulator, start each case the same way.
 
 - Setting the run also puts the setpoint back to 21 °C and the read count to 0. A run outside 1 to 40 is refused with HTTP 422, so the simulator never makes up a reading.
 - The simulator starts at run 1, and a restart goes back to it. A plan run by hand, with no run script, reads run 1 every time.
 
 Each plan's calls come only from its Arazzo file. Here is run 1 of the setpoint sweep, drawn from the packaged file itself: each frame is a clause, the nine sequence clauses folded into one, then the run's readings:
 
-![Run 1 of the setpoint sweep: a setup clause reads the status, then nine sequence clauses send 17 to 25 °C and read the temperature, and a chart plots each reading against the setpoint sent](docs/setpoint-sweep.svg)
+![Run 1 of the setpoint sweep: a setup clause checks the status and resets the thermostat, then nine sequence clauses send 17 to 25 °C and read the temperature, and a chart plots each reading against the setpoint sent](docs/setpoint-sweep.svg)
 
 | File | Its one case |
 |---|---|
-| [`daily-check.arazzo.yaml`](src/thermostat_simulator/arazzo/daily-check.arazzo.yaml) | `GET /status`, then `GET /temperature`, 20 to 24 °C |
-| [`setpoint-sweep.arazzo.yaml`](src/thermostat_simulator/arazzo/setpoint-sweep.arazzo.yaml) | Setup `GET /status`, then nine sequence clauses, 17 to 25 °C: `POST /setpoint`, then `GET /temperature` within 2.5 °C of it |
-| [`setpoint-hold.arazzo.yaml`](src/thermostat_simulator/arazzo/setpoint-hold.arazzo.yaml) | Setup `GET /status`, then five sequence clauses: `POST /setpoint` 23 °C, then `GET /temperature` within 2.5 °C of it |
-| [`soak.arazzo.yaml`](src/thermostat_simulator/arazzo/soak.arazzo.yaml) | Setup `GET /status`, then six sequence clauses of `GET /temperature`, 20 to 24 °C |
+| [`daily-check.arazzo.yaml`](src/thermostat_simulator/arazzo/daily-check.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then `GET /temperature`, 20 to 24 °C |
+| [`setpoint-sweep.arazzo.yaml`](src/thermostat_simulator/arazzo/setpoint-sweep.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then nine sequence clauses, 17 to 25 °C: `POST /setpoint`, then `GET /temperature` within 2.5 °C of it |
+| [`setpoint-hold.arazzo.yaml`](src/thermostat_simulator/arazzo/setpoint-hold.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then five sequence clauses: `POST /setpoint` 23 °C, then `GET /temperature` within 2.5 °C of it |
+| [`soak.arazzo.yaml`](src/thermostat_simulator/arazzo/soak.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then six sequence clauses of `GET /temperature`, 20 to 24 °C |
 
 The page at `/` opens on a thermostat showing the room temperature and setpoint; its arrows step the setpoint to show what the room would read there, without changing the simulator. The first tab, How it works, links the OpenAPI file and shows the API's routes and the simulator's own controls with curl calls to try, the equation worked through for the run, and every plan's chart, with the run shown in blue and the other runs in gray behind it. Buttons above the charts step to the run before or after, again without changing the simulator, and keep the page at the charts. Then one tab per plan, with the same buttons: its calls, its chart and a table of every step, with the file's success criteria, the answer and the result. `thermostat-sim diagram --run <n> [--plan <name>] -o file.svg` writes the same images for any run.
 
@@ -80,47 +80,51 @@ The page at `/` opens on a thermostat showing the room temperature and setpoint;
  1  PUT /simulator/run {"run": 1}      -> {"run": 1, "setpoint": 21.0, "read": 0}   [setpoint 21, read 0]
 # daily-check.arazzo.yaml
  2  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 21, read 0]
- 3  GET /temperature                   -> {"celsius": 21.2}   [setpoint 21, read 1]
+ 3  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, read 0]
+ 4  GET /temperature                   -> {"celsius": 21.2}   [setpoint 21, read 1]
 # setpoint-sweep.arazzo.yaml
- 4  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 21, read 0]
- 5  POST /setpoint {"celsius": 17}     -> {"celsius": 17.0}   [setpoint 17, read 0]
- 6  GET /temperature                   -> {"celsius": 18.2}   [setpoint 17, read 1]
- 7  POST /setpoint {"celsius": 18}     -> {"celsius": 18.0}   [setpoint 18, read 0]
- 8  GET /temperature                   -> {"celsius": 18.8}   [setpoint 18, read 1]
- 9  POST /setpoint {"celsius": 19}     -> {"celsius": 19.0}   [setpoint 19, read 0]
-10  GET /temperature                   -> {"celsius": 19.5}   [setpoint 19, read 1]
-11  POST /setpoint {"celsius": 20}     -> {"celsius": 20.0}   [setpoint 20, read 0]
-12  GET /temperature                   -> {"celsius": 20.3}   [setpoint 20, read 1]
-13  POST /setpoint {"celsius": 21}     -> {"celsius": 21.0}   [setpoint 21, read 0]
-14  GET /temperature                   -> {"celsius": 21.2}   [setpoint 21, read 1]
-15  POST /setpoint {"celsius": 22}     -> {"celsius": 22.0}   [setpoint 22, read 0]
-16  GET /temperature                   -> {"celsius": 22.2}   [setpoint 22, read 1]
-17  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 0]
-18  GET /temperature                   -> {"celsius": 23.0}   [setpoint 23, read 1]
-19  POST /setpoint {"celsius": 24}     -> {"celsius": 24.0}   [setpoint 24, read 0]
-20  GET /temperature                   -> {"celsius": 23.7}   [setpoint 24, read 1]
-21  POST /setpoint {"celsius": 25}     -> {"celsius": 25.0}   [setpoint 25, read 0]
-22  GET /temperature                   -> {"celsius": 24.3}   [setpoint 25, read 1]
+ 5  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 21, read 1]
+ 6  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, read 0]
+ 7  POST /setpoint {"celsius": 17}     -> {"celsius": 17.0}   [setpoint 17, read 0]
+ 8  GET /temperature                   -> {"celsius": 18.2}   [setpoint 17, read 1]
+ 9  POST /setpoint {"celsius": 18}     -> {"celsius": 18.0}   [setpoint 18, read 0]
+10  GET /temperature                   -> {"celsius": 18.8}   [setpoint 18, read 1]
+11  POST /setpoint {"celsius": 19}     -> {"celsius": 19.0}   [setpoint 19, read 0]
+12  GET /temperature                   -> {"celsius": 19.5}   [setpoint 19, read 1]
+13  POST /setpoint {"celsius": 20}     -> {"celsius": 20.0}   [setpoint 20, read 0]
+14  GET /temperature                   -> {"celsius": 20.3}   [setpoint 20, read 1]
+15  POST /setpoint {"celsius": 21}     -> {"celsius": 21.0}   [setpoint 21, read 0]
+16  GET /temperature                   -> {"celsius": 21.2}   [setpoint 21, read 1]
+17  POST /setpoint {"celsius": 22}     -> {"celsius": 22.0}   [setpoint 22, read 0]
+18  GET /temperature                   -> {"celsius": 22.2}   [setpoint 22, read 1]
+19  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 0]
+20  GET /temperature                   -> {"celsius": 23.0}   [setpoint 23, read 1]
+21  POST /setpoint {"celsius": 24}     -> {"celsius": 24.0}   [setpoint 24, read 0]
+22  GET /temperature                   -> {"celsius": 23.7}   [setpoint 24, read 1]
+23  POST /setpoint {"celsius": 25}     -> {"celsius": 25.0}   [setpoint 25, read 0]
+24  GET /temperature                   -> {"celsius": 24.3}   [setpoint 25, read 1]
 # setpoint-hold.arazzo.yaml
-23  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 21, read 0]
-24  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 0]
-25  GET /temperature                   -> {"celsius": 23.0}   [setpoint 23, read 1]
-26  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 1]
-27  GET /temperature                   -> {"celsius": 23.2}   [setpoint 23, read 2]
-28  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 2]
-29  GET /temperature                   -> {"celsius": 23.3}   [setpoint 23, read 3]
-30  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 3]
-31  GET /temperature                   -> {"celsius": 23.4}   [setpoint 23, read 4]
-32  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 4]
-33  GET /temperature                   -> {"celsius": 23.4}   [setpoint 23, read 5]
+25  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 25, read 1]
+26  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, read 0]
+27  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 0]
+28  GET /temperature                   -> {"celsius": 23.0}   [setpoint 23, read 1]
+29  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 1]
+30  GET /temperature                   -> {"celsius": 23.2}   [setpoint 23, read 2]
+31  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 2]
+32  GET /temperature                   -> {"celsius": 23.3}   [setpoint 23, read 3]
+33  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 3]
+34  GET /temperature                   -> {"celsius": 23.4}   [setpoint 23, read 4]
+35  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 4]
+36  GET /temperature                   -> {"celsius": 23.4}   [setpoint 23, read 5]
 # soak.arazzo.yaml
-34  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 21, read 0]
-35  GET /temperature                   -> {"celsius": 21.2}   [setpoint 21, read 1]
-36  GET /temperature                   -> {"celsius": 21.4}   [setpoint 21, read 2]
-37  GET /temperature                   -> {"celsius": 21.5}   [setpoint 21, read 3]
-38  GET /temperature                   -> {"celsius": 21.6}   [setpoint 21, read 4]
-39  GET /temperature                   -> {"celsius": 21.7}   [setpoint 21, read 5]
-40  GET /temperature                   -> {"celsius": 21.7}   [setpoint 21, read 6]
+37  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 23, read 5]
+38  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, read 0]
+39  GET /temperature                   -> {"celsius": 21.2}   [setpoint 21, read 1]
+40  GET /temperature                   -> {"celsius": 21.4}   [setpoint 21, read 2]
+41  GET /temperature                   -> {"celsius": 21.5}   [setpoint 21, read 3]
+42  GET /temperature                   -> {"celsius": 21.6}   [setpoint 21, read 4]
+43  GET /temperature                   -> {"celsius": 21.7}   [setpoint 21, read 5]
+44  GET /temperature                   -> {"celsius": 21.7}   [setpoint 21, read 6]
 ```
 
 </details>
@@ -189,9 +193,10 @@ The Thermostat bench API, as [`thermostat-bench-openapi.yaml`](src/thermostat_si
 
 | Operation | Request | Response |
 |---|---|---|
-| `getStatus` | `GET /status` | `{"online": true, "firmware_version": "2.4.1"}`. Starts a case |
+| `getStatus` | `GET /status` | `{"online": true, "firmware_version": "2.4.1"}`. Changes nothing |
 | `getTemperature` | `GET /temperature` | `{"celsius": 21.2}`, to one decimal place |
 | `setSetpoint` | `POST /setpoint` with `{"celsius": 19}` | The new setpoint, `{"celsius": 19.0}`. 422 unless `celsius` is a number from 5 to 35 |
+| `resetThermostat` | `POST /reset` | `{"celsius": 21.0}`: the setpoint back to 21 °C and the read count to 0. Every plan's Setup clause calls it |
 
 Every error has the same body, one sentence saying what to do: `{"detail": "..."}`.
 
@@ -204,8 +209,8 @@ The simulator keeps three values in memory, in its one process, and writes nothi
 | Value | Starts at | Changed by | Goes back when |
 |---|---|---|---|
 | Run | 1 | `PUT /simulator/run`, from 1 to 40: the length of the series the page's charts draw. Any other run gets a 422 | The simulator restarts |
-| Setpoint | 21 °C | `POST /setpoint` | `GET /status` or `PUT /simulator/run` |
-| Read count | 0 | Each `GET /temperature` adds 1 | The setpoint changes to a new value, `GET /status` or `PUT /simulator/run` |
+| Setpoint | 21 °C | `POST /setpoint` | `POST /reset` or `PUT /simulator/run` |
+| Read count | 0 | Each `GET /temperature` adds 1 | The setpoint changes to a new value, `POST /reset` or `PUT /simulator/run` |
 
 The page at `/` never changes them: `?preview=` and `?setpoint=` only change what it shows.
 
@@ -222,7 +227,7 @@ The page at `/` never changes them: `?preview=` and `?setpoint=` only change wha
 1. **Import the specification.** Import [`thermostat-bench-openapi.yaml`](src/thermostat_simulator/thermostat-bench-openapi.yaml) as an interface specification, or fetch it from the running simulator with `curl -s http://<host>:8000/openapi.yaml -o thermostat-bench-openapi.yaml`.
 2. **Register the device.** Register a device at the simulator's address, `http://<host>:8000` (exact, no trailing slash), and add the Thermostat bench API to it.
 3. **Point the Arazzo files at your specification.** Take the files from [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), or from the running simulator at `http://<host>:8000/arazzo/<file>`. Each file's `sourceDescriptions[0].url` points at the YAML beside it in this repository. Knilb needs the address of your own copy instead: on the specification's page, copy the **URL** line and paste it in as the `url`.
-4. **Create the plans.** For each file, go to **Plans**, choose **New Plan**, then *"From an Arazzo file"*, pick the file and save. Knilb makes one plan per file. See Knilb's [Create a plan from an Arazzo file](https://docs.knilb.com/how-to/create-a-plan-from-an-arazzo-file/).
+4. **Create the plans.** For each file, go to **Plans**, choose **New Plan**, then *"From an Arazzo file"*, pick the file and save. Knilb makes one plan per file, each starting with the Setup clause *Thermostat is online and reset*. See Knilb's [Create a plan from an Arazzo file](https://docs.knilb.com/how-to/create-a-plan-from-an-arazzo-file/).
 5. **Deploy and run.** Create a deployment with one of the plans, cast the `thermostat` role onto the simulator device, and assign it to the machine that runs `knilb run` (see Knilb's [Run tests](https://docs.knilb.com/how-to/run-tests/)). For a series, have your run script set each run before it starts it:
 
    ```bash
