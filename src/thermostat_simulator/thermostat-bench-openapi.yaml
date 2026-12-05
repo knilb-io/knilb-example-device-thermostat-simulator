@@ -1,0 +1,136 @@
+# The Thermostat bench API: the source of truth for what the simulator serves.
+#
+# thermostat-sim serves this file unchanged at /openapi.yaml, and the contract
+# test fails when the FastAPI routes would generate different paths or schemas.
+# The simulator's own controls (GET /simulator and PUT /simulator/run) and its
+# explanation page (GET /) are not part of this API and are not listed here.
+openapi: 3.1.0
+info:
+  title: Thermostat bench API
+  version: 1.0.0
+  description: >-
+    A bench thermostat with two reads and a setpoint. Readings follow a fixed
+    script, so a series of test runs reads the same values every time it is
+    repeated. Each GET /status also puts the setpoint back to 21 °C and the read
+    count to 0. No authentication: bench LAN only.
+servers:
+  - url: http://localhost:8000
+    description: thermostat-sim serve, on the same machine
+paths:
+  /status:
+    get:
+      operationId: getStatus
+      summary: Read the status
+      description: Puts the setpoint back to 21 °C and starts counting reads again.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+  /temperature:
+    get:
+      operationId: getTemperature
+      summary: Read the room temperature
+      description: The reading for the current run at the current setpoint.
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Temperature'
+  /setpoint:
+    post:
+      operationId: setSetpoint
+      summary: Change the setpoint
+      description: The setpoint holds until it is changed again or GET /status is called.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Setpoint'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Setpoint'
+        '422':
+          description: The setpoint is missing or out of range
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    Status:
+      title: Status
+      description: Whether the thermostat is online, and its firmware version.
+      type: object
+      additionalProperties: false
+      required:
+        - online
+        - firmware_version
+      properties:
+        online:
+          title: Online
+          description: True while the thermostat is answering.
+          type: boolean
+          examples:
+            - true
+        firmware_version:
+          title: Firmware Version
+          description: The thermostat's firmware version.
+          type: string
+          examples:
+            - 2.4.1
+    Temperature:
+      title: Temperature
+      description: The room temperature the thermostat reads.
+      type: object
+      additionalProperties: false
+      required:
+        - celsius
+      properties:
+        celsius:
+          title: Celsius
+          description: Room temperature in degrees Celsius, to one decimal place.
+          type: number
+          examples:
+            - 21.6
+    Setpoint:
+      title: Setpoint
+      description: The temperature the thermostat aims for.
+      type: object
+      additionalProperties: false
+      required:
+        - celsius
+      properties:
+        celsius:
+          title: Celsius
+          description: Setpoint in degrees Celsius.
+          type: number
+          minimum: 5.0
+          maximum: 35.0
+          examples:
+            - 21.0
+    Error:
+      title: Error
+      description: An error, explained in one sentence.
+      type: object
+      additionalProperties: false
+      required:
+        - detail
+      properties:
+        detail:
+          title: Detail
+          description: What went wrong and what to do about it.
+          type: string
+          examples:
+            - >-
+              The setpoint must be a JSON object with celsius, a number from 5
+              to 35.

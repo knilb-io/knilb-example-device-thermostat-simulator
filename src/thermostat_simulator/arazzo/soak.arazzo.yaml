@@ -1,0 +1,92 @@
+# The soak: clauses that only read.
+#
+# The setup reads the status, which starts the case at the default setpoint,
+# 21 °C. Each of the six sequence clauses then only reads the temperature, which
+# creeps up from clause to clause as the thermostat holds the setpoint.
+#
+# sourceDescriptions[0].url points at the Thermostat bench API in this
+# repository. Before importing the file into Knilb, replace it with the address
+# of your own copy of that specification in Knilb (see the README).
+arazzo: 1.0.1
+info:
+  title: Thermostat soak
+  summary: Read the temperature six times at 21 °C and check each reading is from 20 to 24 °C
+  version: 1.0.0
+sourceDescriptions:
+  - name: thermostat
+    url: ../thermostat-bench-openapi.yaml
+    type: openapi
+workflows:
+  - workflowId: soak
+    summary: Soak
+    description: Check the thermostat is online, then read the temperature six times without changing the setpoint.
+    dependsOn: [thermostat-online]
+    steps:
+      - stepId: run-soak-1
+        workflowId: soak-1
+      - stepId: run-soak-2
+        workflowId: soak-2
+      - stepId: run-soak-3
+        workflowId: soak-3
+      - stepId: run-soak-4
+        workflowId: soak-4
+      - stepId: run-soak-5
+        workflowId: soak-5
+      - stepId: run-soak-6
+        workflowId: soak-6
+  - workflowId: thermostat-online
+    summary: Thermostat is online
+    steps:
+      - stepId: read-status
+        operationId: getStatus
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/online == true
+  - workflowId: soak-1
+    summary: Soak reading 1
+    steps:
+      - stepId: read-1
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 20 && $response.body#/celsius <= 24
+  - workflowId: soak-2
+    summary: Soak reading 2
+    steps:
+      - stepId: read-2
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 20 && $response.body#/celsius <= 24
+  - workflowId: soak-3
+    summary: Soak reading 3
+    steps:
+      - stepId: read-3
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 20 && $response.body#/celsius <= 24
+  - workflowId: soak-4
+    summary: Soak reading 4
+    steps:
+      - stepId: read-4
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 20 && $response.body#/celsius <= 24
+  - workflowId: soak-5
+    summary: Soak reading 5
+    steps:
+      - stepId: read-5
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 20 && $response.body#/celsius <= 24
+  - workflowId: soak-6
+    summary: Soak reading 6
+    steps:
+      - stepId: read-6
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 20 && $response.body#/celsius <= 24

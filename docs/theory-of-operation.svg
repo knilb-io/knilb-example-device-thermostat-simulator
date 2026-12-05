@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="530" viewBox="0 0 900 530" role="img" aria-label="How a run of the thermostat simulator works, run 1">
+<rect width="900" height="530" fill="#ffffff"/>
+<text x="30" y="34" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#1a1a1a" text-anchor="start">How a run works: run 1 of 40</text>
+<text x="30" y="56" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f5e5a" text-anchor="start">A deployment runs one plan. Before each of its runs, the run script sets the run number here, so run n always reads the same values.</text>
+<rect x="250" y="72" width="400" height="52" rx="6" fill="#fdf3dc" stroke="#8a5a00" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="450" y="93" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="middle">Arazzo file: the deployment&#x27;s plan</text>
+<text x="450" y="113" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="400" fill="#8a5a00" text-anchor="middle">one of daily-check · setpoint-sweep · setpoint-hold · soak</text>
+<line x1="450" y1="124" x2="450" y2="156" stroke="#8a5a00" stroke-width="1.5"/><path d="M445 148 L450 156 L455 148" fill="none" stroke="#8a5a00" stroke-width="1.5"/>
+<text x="458" y="145" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#8a5a00" text-anchor="start">lists the plan&#x27;s calls</text>
+<rect x="25" y="158" width="170" height="46" rx="6" fill="#f1efe8" stroke="#888780" stroke-width="1"/>
+<text x="110" y="178" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="middle">Run script</text>
+<text x="110" y="195" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="middle">yours: sets, then starts</text>
+<line x1="110" y1="204" x2="110" y2="472" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>
+<rect x="365" y="158" width="170" height="46" rx="6" fill="#eeedfe" stroke="#534ab7" stroke-width="1"/>
+<text x="450" y="178" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="middle">Test runner</text>
+<text x="450" y="195" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="middle">runs the deployment</text>
+<line x1="450" y1="204" x2="450" y2="472" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>
+<rect x="705" y="158" width="170" height="46" rx="6" fill="#e1f5ee" stroke="#0f6e56" stroke-width="1"/>
+<text x="790" y="178" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="middle">Thermostat simulator</text>
+<text x="790" y="195" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="middle">answers each call</text>
+<line x1="790" y1="204" x2="790" y2="472" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="122" y="228" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a" text-anchor="start">1. Set the run</text>
+<text x="122" y="242" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="400" fill="#1a1a1a" text-anchor="start">PUT /simulator/run {&quot;run&quot;: 1}</text>
+<line x1="110" y1="250" x2="790" y2="250" stroke="#0f6e56" stroke-width="1.5"/><path d="M782 245 L790 250 L782 255" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
+<text x="122" y="278" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a" text-anchor="start">2. Start run 1</text>
+<text x="122" y="292" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">of the deployment</text>
+<line x1="110" y1="300" x2="450" y2="300" stroke="#1a1a1a" stroke-width="1.5"/><path d="M442 295 L450 300 L442 305" fill="none" stroke="#1a1a1a" stroke-width="1.5"/>
+<text x="462" y="328" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a" text-anchor="start">3. The plan&#x27;s calls</text>
+<text x="462" y="342" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">in its file&#x27;s order</text>
+<line x1="450" y1="350" x2="790" y2="350" stroke="#0f6e56" stroke-width="1.5"/><path d="M782 345 L790 350 L782 355" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
+<text x="462" y="378" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a" text-anchor="start">4. The answers</text>
+<text x="462" y="392" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">checked against each step</text>
+<line x1="790" y1="400" x2="450" y2="400" stroke="#0f6e56" stroke-width="1.5" stroke-dasharray="6 4"/><path d="M458 395 L450 400 L458 405" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
+<text x="122" y="428" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a" text-anchor="start">5. Run 1&#x27;s result</text>
+<text x="122" y="442" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">pass or fail</text>
+<line x1="450" y1="450" x2="110" y2="450" stroke="#1a1a1a" stroke-width="1.5"/><path d="M118 445 L110 450 L118 455" fill="none" stroke="#1a1a1a" stroke-width="1.5"/>
+<text x="25" y="500" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a" text-anchor="start">Then the next run, up to run 40: one plan, 40 runs, 40 results.</text>
+</svg>

@@ -1,0 +1,112 @@
+# The test gate: lint, type-check and pytest for every meaningful commit: PR heads
+# (pull_request) and the main tip (push). Release chains off this workflow via
+# workflow_run, so a release only ever happens for a main commit whose tests passed.
+#
+# pytest enforces the 95% branch-coverage gate and the contract tests: FastAPI's
+# generated OpenAPI must match the committed Thermostat bench API, every response
+# must match its schemas, and the Arazzo files must name only its operations. The
+# last step installs the built wheel, serves it, and checks the served contract.
+# Nothing here talks to a Knilb server.
+#
+# pyproject.toml and Pipfile are deliberately NOT ignored: ruff, pytest, and PSR config
+# live there and must stay tested. PSR's own version-bump commit needs no exclusion: it
+# pushes as the built-in GITHUB_TOKEN, and GITHUB_TOKEN pushes never start workflows.
+
+name: Continuous Integration
+
+on:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - '.github/**'
+      - '.vscode/**'
+      - '**.md'
+  pull_request:
+    branches: ["main"]
+    paths-ignore:
+      - '.github/**'
+      - '.vscode/**'
+      - '**.md'
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+          cache: "pipenv"
+          cache-dependency-path: Pipfile.lock
+
+      - name: Install pipenv
+        run: pip install --upgrade pip pipenv
+
+      - name: Install deps (locked)
+        run: pipenv sync --dev
+
+      - name: Lint with ruff
+        run: |
+          pipenv run ruff check src/ tests/
+          pipenv run ruff format --check src/ tests/
+
+      - name: Type-check with mypy
+        run: pipenv run mypy
+
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version-file: .python-version
+          cache: "pipenv"
+          cache-dependency-path: Pipfile.lock
+
+      - name: Install pipenv
+        run: pip install --upgrade pip pipenv
+
+      - name: Install deps (locked)
+        run: pipenv sync --dev
+
+      - name: Test with pytest
+        run: pipenv run pytest
+
+      - name: Build the wheel
+        run: pipenv run python -m build --wheel
+
+      - name: Serve the wheel and check it against the contract
+        run: |
+          python -m venv /tmp/smoke
+          /tmp/smoke/bin/pip install --quiet dist/*.whl
+          /tmp/smoke/bin/thermostat-sim serve --host 127.0.0.1 --port 8000 &
+          for _ in $(seq 30); do curl -sf localhost:8000/simulator >/dev/null && break; sleep 1; done
+          curl -sf localhost:8000/openapi.yaml | diff - src/thermostat_simulator/thermostat-bench-openapi.yaml
+          curl -sf localhost:8000/status
+          test "$(curl -sf localhost:8000/temperature)" = '{"celsius":21.2}'
+          curl -sf -X POST localhost:8000/setpoint -H 'Content-Type: application/json' -d '{"celsius": 17}'
+          test "$(curl -sf localhost:8000/temperature)" = '{"celsius":18.2}'
+          test "$(curl -sf -X PUT localhost:8000/simulator/run -H 'Content-Type: application/json' -d '{"run": 40}')" = '{"run":40,"setpoint":21.0,"read":0}'
+          test "$(curl -sf localhost:8000/temperature)" = '{"celsius":22.0}'
+          curl -sf localhost:8000/ | grep -q 'Simulator on run <b>40</b> of 40'
+          for f in src/thermostat_simulator/arazzo/*.arazzo.yaml; do
+            curl -sf "localhost:8000/arazzo/$(basename "$f")" | diff - "$f"
+          done
+          curl -sf localhost:8000/theory-of-operation.svg | grep -q '^<svg'
+          kill %1
+
+      - name: Upload the wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheel
+          path: dist/*.whl
+          if-no-files-found: error
