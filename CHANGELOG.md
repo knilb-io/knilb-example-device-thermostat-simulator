@@ -1,6 +1,17 @@
 # CHANGELOG
 
 
+## v0.9.1 (2026-12-07)
+
+### Bug Fixes
+
+- Name the API Thermostat Simulator API
+  ([`7430bb8`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/7430bb8cdc50fb2925d5841abe7602fc59c93ade))
+
+- Name the OpenAPI file thermostat-simulator.openapi.yaml
+  ([`4bd35fc`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/4bd35fcd135eb9d63b5776e2c3639ee3a409523d))
+
+
 ## v0.9.0 (2026-12-07)
 
 ### Bug Fixes
