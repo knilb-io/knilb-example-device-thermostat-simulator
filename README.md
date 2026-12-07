@@ -11,7 +11,7 @@ The repository holds four things:
 - **Four Arazzo files** in [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), each one a Knilb test plan: a temperature check, a setpoint sweep, a setpoint hold and a temperature soak. They ship with the simulator, which serves them at `/arazzo/<file>` and draws its explanation page from them.
 - **This README.**
 
-Contents: [Try it](#try-it) · [Theory of operation](#theory-of-operation) · [The readings](#the-readings) · [API](#api) · [Simulator controls](#simulator-controls) · [Knilb set-up](#knilb-set-up) · [Install on a Raspberry Pi](#install-on-a-raspberry-pi) · [Configuration](#configuration) · [Development](#development)
+Contents: [Try it](#try-it) · [Theory of operation](#theory-of-operation) · [The readings](#the-readings) · [API](#api) · [Simulator controls](#simulator-controls) · [Knilb set-up](#knilb-set-up) · [Configuration](#configuration) · [Development](#development)
 
 ## Try it
 
@@ -33,6 +33,8 @@ curl -s localhost:8000/temperature                  # run 2: {"celsius":21.2}
 ```
 
 Open <http://localhost:8000/> for the theory of operation of the run the simulator is on, and <http://localhost:8000/docs> for the interactive API docs.
+
+To put the simulator on another machine, such as a Raspberry Pi, install it and run `serve` there. Use `http://<that machine>:8000` as the device's address.
 
 ## Theory of operation
 
@@ -245,54 +247,6 @@ The four plans:
 | [`knilb-plan-setpoint-hold.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-setpoint-hold.arazzo.yaml) | *Thermostat setpoint hold* | *Setpoint hold*: a setup that reads the status, then five sequence clauses, each sending 23 °C and checking the reading is within 2.5 °C of it |
 | [`knilb-plan-temperature-soak.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-temperature-soak.arazzo.yaml) | *Thermostat temperature soak* | *Temperature soak*: a setup that reads the status, then six sequence clauses that only read the temperature (20 to 24 °C) |
 
-## Install on a Raspberry Pi
-
-Any machine on the bench LAN will do. On a Raspberry Pi, a systemd service starts the simulator at boot and restarts it if it stops.
-
-1. Flash *Raspberry Pi OS Lite* with [Raspberry Pi Imager](https://www.raspberrypi.com/software/), set a username and enable SSH, then connect with `ssh <user>@<pi>.local`.
-2. Download the wheel from this repository's GitHub Releases and install it:
-
-   ```bash
-   sudo apt update && sudo apt install -y python3-venv gh
-   mkdir -p ~/thermostat-simulator && cd ~/thermostat-simulator
-   gh release download -R knilb-io/knilb-example-device-thermostat-simulator -p '*.whl'
-   python3 -m venv .venv
-   .venv/bin/pip install ./thermostat_simulator-*-py3-none-any.whl
-   ```
-
-   Without `gh`, download the wheel in a browser and copy it over with `scp`.
-3. Install the service. With the repository, copy [`deploy/thermostat-simulator@.service`](deploy/thermostat-simulator@.service) to `/etc/systemd/system/`. Without it, create the same file on the Pi:
-
-   ```bash
-   sudo tee /etc/systemd/system/thermostat-simulator@.service >/dev/null <<'EOF'
-   [Unit]
-   Description=thermostat-simulator: a thermostat simulator with fixed readings
-   Wants=network-online.target
-   After=network-online.target
-
-   [Service]
-   Type=simple
-   User=%i
-   WorkingDirectory=/home/%i/thermostat-simulator
-   ExecStart=/home/%i/thermostat-simulator/.venv/bin/thermostat-simulator serve
-   Restart=on-failure
-   RestartSec=5
-   NoNewPrivileges=true
-
-   [Install]
-   WantedBy=multi-user.target
-   EOF
-   ```
-
-4. Enable it and check it answers:
-
-   ```bash
-   sudo systemctl enable --now thermostat-simulator@$USER
-   curl -s localhost:8000/simulator
-   ```
-
-   Logs: `journalctl -u thermostat-simulator@$USER -f`. A restart of the service goes back to run 1.
-
 ## Configuration
 
 Settings are read in this order, later sources overriding earlier ones: defaults, `./.env`, the file given by `--env-file`, then the process environment. Empty values count as unset. [`.env.example`](.env.example) lists them.
@@ -327,7 +281,6 @@ src/thermostat_simulator/
   arazzo/          the four test plans
   page/            the theory of operation page and images, drawn from arazzo/
 examples/          a run script to start from
-deploy/            the systemd unit
 docs/              the README's images, and the script that draws them
 tests/             unit/ and contract/
 ```
