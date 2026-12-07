@@ -1,6 +1,19 @@
 # CHANGELOG
 
 
+## v0.8.0 (2026-12-07)
+
+### Features
+
+- Call the number of reads the count everywhere
+  ([`3b4badd`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/3b4badd2ca199464c6fe992b474f869246a2fb7e))
+
+### Breaking Changes
+
+- `read` is `count` in the answers of GET /simulator and PUT /simulator/run, and
+  `thermostat-simulator readings --read` is `--count`.
+
+
 ## v0.7.1 (2026-12-07)
 
 ### Bug Fixes
