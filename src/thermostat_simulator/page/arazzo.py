@@ -24,9 +24,9 @@ import yaml
 
 FILES = (
     "knilb-plan-temperature-check.arazzo.yaml",
-    "knilb-plan-setpoint-sweep.arazzo.yaml",
-    "knilb-plan-setpoint-hold.arazzo.yaml",
     "knilb-plan-temperature-soak.arazzo.yaml",
+    "knilb-plan-setpoint-hold.arazzo.yaml",
+    "knilb-plan-setpoint-sweep.arazzo.yaml",
 )
 """The files, in the order the page shows them."""
 

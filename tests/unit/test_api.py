@@ -125,7 +125,7 @@ def test_the_page_opens_a_plan_tab(client: TestClient) -> None:
     assert missing.status_code == 404
     assert missing.json() == {
         "detail": "No plan other. The plans are: "
-        "temperature-check, setpoint-sweep, setpoint-hold, temperature-soak."
+        "temperature-check, temperature-soak, setpoint-hold, setpoint-sweep."
     }
 
 

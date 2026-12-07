@@ -24,11 +24,11 @@ from thermostat_simulator.readings import RUNS
 
 ARAZZO = ROOT / "src" / "thermostat_simulator" / "arazzo"
 CHECK = ARAZZO / "knilb-plan-temperature-check.arazzo.yaml"
-SWEEP = ARAZZO / "knilb-plan-setpoint-sweep.arazzo.yaml"
-HOLD = ARAZZO / "knilb-plan-setpoint-hold.arazzo.yaml"
 SOAK = ARAZZO / "knilb-plan-temperature-soak.arazzo.yaml"
-PLANS = [CHECK, SWEEP, HOLD, SOAK]
-IDS = ["check", "sweep", "hold", "soak"]
+HOLD = ARAZZO / "knilb-plan-setpoint-hold.arazzo.yaml"
+SWEEP = ARAZZO / "knilb-plan-setpoint-sweep.arazzo.yaml"
+PLANS = [CHECK, SOAK, HOLD, SWEEP]
+IDS = ["check", "soak", "hold", "sweep"]
 CONTRACT = ROOT / "src" / "thermostat_simulator" / "openapi" / "thermostat.openapi.yaml"
 
 COMPARISONS: dict[str, Callable[[Any, Any], bool]] = {

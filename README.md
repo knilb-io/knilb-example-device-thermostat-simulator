@@ -8,7 +8,7 @@ The repository holds four things:
 
 - **The simulator**, `thermostat-simulator`, a small FastAPI service.
 - **The Thermostat API**, [`thermostat.openapi.yaml`](src/thermostat_simulator/openapi/thermostat.openapi.yaml) (OpenAPI 3.1): two reads, a setpoint and a reset. This file is the source of truth. The simulator serves it unchanged, and a test fails if the simulator's routes would describe anything different.
-- **Four Arazzo files** in [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), each one a Knilb test plan: a temperature check, a setpoint sweep, a setpoint hold and a temperature soak. They ship with the simulator, which serves them at `/arazzo/<file>` and draws its explanation page from them.
+- **Four Arazzo files** in [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), each one a Knilb test plan: a temperature check, a temperature soak, a setpoint hold and a setpoint sweep. They ship with the simulator, which serves them at `/arazzo/<file>` and draws its explanation page from them.
 - **This README.**
 
 Contents: [Try it](#try-it) · [Theory of operation](#theory-of-operation) · [The readings](#the-readings) · [API](#api) · [Simulator controls](#simulator-controls) · [Knilb set-up](#knilb-set-up) · [Configuration](#configuration) · [Development](#development)
@@ -68,9 +68,9 @@ Each plan's calls come only from its Arazzo file. Here is run 1 of the setpoint 
 | File | Its one case |
 |---|---|
 | [`knilb-plan-temperature-check.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-temperature-check.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then `GET /temperature`, 20 to 24 °C |
-| [`knilb-plan-setpoint-sweep.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-setpoint-sweep.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then nine sequence clauses, 17 to 25 °C: `POST /setpoint`, then `GET /temperature` within 2.5 °C of it |
-| [`knilb-plan-setpoint-hold.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-setpoint-hold.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then five sequence clauses: `POST /setpoint` 23 °C, then `GET /temperature` within 2.5 °C of it |
 | [`knilb-plan-temperature-soak.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-temperature-soak.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then six sequence clauses of `GET /temperature`, 20 to 24 °C |
+| [`knilb-plan-setpoint-hold.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-setpoint-hold.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then five sequence clauses: `POST /setpoint` 23 °C, then `GET /temperature` within 2.5 °C of it |
+| [`knilb-plan-setpoint-sweep.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-setpoint-sweep.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then nine sequence clauses, 17 to 25 °C: `POST /setpoint`, then `GET /temperature` within 2.5 °C of it |
 
 The page at `/` opens on a thermostat showing the room temperature and setpoint; its arrows step the setpoint to show what the room would read there, without changing the simulator. The first tab, How it works, links the OpenAPI file and shows the API's routes and the simulator's own controls with curl calls to try, the equation worked through for the run, and every plan's chart, with the run shown in blue and the other runs in gray behind it. Buttons above the charts step to the run before or after, again without changing the simulator, and keep the page at the charts. Then one tab per plan, with the same buttons: its calls, its chart and a table of every step, with the file's success criteria, the answer and the result. `/theory-of-operation.svg?run=<n>` is the image above for any run.
 
@@ -84,49 +84,49 @@ The page at `/` opens on a thermostat showing the room temperature and setpoint;
  2  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 21, read 0]
  3  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, read 0]
  4  GET /temperature                   -> {"celsius": 21.2}   [setpoint 21, read 1]
-# knilb-plan-setpoint-sweep.arazzo.yaml
+# knilb-plan-temperature-soak.arazzo.yaml
  5  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 21, read 1]
  6  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, read 0]
- 7  POST /setpoint {"celsius": 17}     -> {"celsius": 17.0}   [setpoint 17, read 0]
- 8  GET /temperature                   -> {"celsius": 18.2}   [setpoint 17, read 1]
- 9  POST /setpoint {"celsius": 18}     -> {"celsius": 18.0}   [setpoint 18, read 0]
-10  GET /temperature                   -> {"celsius": 18.8}   [setpoint 18, read 1]
-11  POST /setpoint {"celsius": 19}     -> {"celsius": 19.0}   [setpoint 19, read 0]
-12  GET /temperature                   -> {"celsius": 19.5}   [setpoint 19, read 1]
-13  POST /setpoint {"celsius": 20}     -> {"celsius": 20.0}   [setpoint 20, read 0]
-14  GET /temperature                   -> {"celsius": 20.3}   [setpoint 20, read 1]
-15  POST /setpoint {"celsius": 21}     -> {"celsius": 21.0}   [setpoint 21, read 0]
-16  GET /temperature                   -> {"celsius": 21.2}   [setpoint 21, read 1]
-17  POST /setpoint {"celsius": 22}     -> {"celsius": 22.0}   [setpoint 22, read 0]
-18  GET /temperature                   -> {"celsius": 22.2}   [setpoint 22, read 1]
-19  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 0]
-20  GET /temperature                   -> {"celsius": 23.0}   [setpoint 23, read 1]
-21  POST /setpoint {"celsius": 24}     -> {"celsius": 24.0}   [setpoint 24, read 0]
-22  GET /temperature                   -> {"celsius": 23.7}   [setpoint 24, read 1]
-23  POST /setpoint {"celsius": 25}     -> {"celsius": 25.0}   [setpoint 25, read 0]
-24  GET /temperature                   -> {"celsius": 24.3}   [setpoint 25, read 1]
+ 7  GET /temperature                   -> {"celsius": 21.2}   [setpoint 21, read 1]
+ 8  GET /temperature                   -> {"celsius": 21.4}   [setpoint 21, read 2]
+ 9  GET /temperature                   -> {"celsius": 21.5}   [setpoint 21, read 3]
+10  GET /temperature                   -> {"celsius": 21.6}   [setpoint 21, read 4]
+11  GET /temperature                   -> {"celsius": 21.7}   [setpoint 21, read 5]
+12  GET /temperature                   -> {"celsius": 21.7}   [setpoint 21, read 6]
 # knilb-plan-setpoint-hold.arazzo.yaml
-25  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 25, read 1]
+13  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 21, read 6]
+14  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, read 0]
+15  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 0]
+16  GET /temperature                   -> {"celsius": 23.0}   [setpoint 23, read 1]
+17  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 1]
+18  GET /temperature                   -> {"celsius": 23.2}   [setpoint 23, read 2]
+19  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 2]
+20  GET /temperature                   -> {"celsius": 23.3}   [setpoint 23, read 3]
+21  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 3]
+22  GET /temperature                   -> {"celsius": 23.4}   [setpoint 23, read 4]
+23  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 4]
+24  GET /temperature                   -> {"celsius": 23.4}   [setpoint 23, read 5]
+# knilb-plan-setpoint-sweep.arazzo.yaml
+25  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 23, read 5]
 26  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, read 0]
-27  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 0]
-28  GET /temperature                   -> {"celsius": 23.0}   [setpoint 23, read 1]
-29  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 1]
-30  GET /temperature                   -> {"celsius": 23.2}   [setpoint 23, read 2]
-31  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 2]
-32  GET /temperature                   -> {"celsius": 23.3}   [setpoint 23, read 3]
-33  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 3]
-34  GET /temperature                   -> {"celsius": 23.4}   [setpoint 23, read 4]
-35  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 4]
-36  GET /temperature                   -> {"celsius": 23.4}   [setpoint 23, read 5]
-# knilb-plan-temperature-soak.arazzo.yaml
-37  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 23, read 5]
-38  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, read 0]
-39  GET /temperature                   -> {"celsius": 21.2}   [setpoint 21, read 1]
-40  GET /temperature                   -> {"celsius": 21.4}   [setpoint 21, read 2]
-41  GET /temperature                   -> {"celsius": 21.5}   [setpoint 21, read 3]
-42  GET /temperature                   -> {"celsius": 21.6}   [setpoint 21, read 4]
-43  GET /temperature                   -> {"celsius": 21.7}   [setpoint 21, read 5]
-44  GET /temperature                   -> {"celsius": 21.7}   [setpoint 21, read 6]
+27  POST /setpoint {"celsius": 17}     -> {"celsius": 17.0}   [setpoint 17, read 0]
+28  GET /temperature                   -> {"celsius": 18.2}   [setpoint 17, read 1]
+29  POST /setpoint {"celsius": 18}     -> {"celsius": 18.0}   [setpoint 18, read 0]
+30  GET /temperature                   -> {"celsius": 18.8}   [setpoint 18, read 1]
+31  POST /setpoint {"celsius": 19}     -> {"celsius": 19.0}   [setpoint 19, read 0]
+32  GET /temperature                   -> {"celsius": 19.5}   [setpoint 19, read 1]
+33  POST /setpoint {"celsius": 20}     -> {"celsius": 20.0}   [setpoint 20, read 0]
+34  GET /temperature                   -> {"celsius": 20.3}   [setpoint 20, read 1]
+35  POST /setpoint {"celsius": 21}     -> {"celsius": 21.0}   [setpoint 21, read 0]
+36  GET /temperature                   -> {"celsius": 21.2}   [setpoint 21, read 1]
+37  POST /setpoint {"celsius": 22}     -> {"celsius": 22.0}   [setpoint 22, read 0]
+38  GET /temperature                   -> {"celsius": 22.2}   [setpoint 22, read 1]
+39  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 0]
+40  GET /temperature                   -> {"celsius": 23.0}   [setpoint 23, read 1]
+41  POST /setpoint {"celsius": 24}     -> {"celsius": 24.0}   [setpoint 24, read 0]
+42  GET /temperature                   -> {"celsius": 23.7}   [setpoint 24, read 1]
+43  POST /setpoint {"celsius": 25}     -> {"celsius": 25.0}   [setpoint 25, read 0]
+44  GET /temperature                   -> {"celsius": 24.3}   [setpoint 25, read 1]
 ```
 
 </details>
@@ -137,9 +137,9 @@ On run 1, the plans read:
 
 | Plan | Readings, clause by clause |
 |---|---|
-| Setpoint sweep, 17 to 25 °C | 18.2, 18.8, 19.5, 20.3, 21.2, 22.2, 23.0, 23.7, 24.3 |
-| Setpoint hold, 23 °C | 23.0, 23.2, 23.3, 23.4, 23.4 |
 | Temperature soak, 21 °C | 21.2, 21.4, 21.5, 21.6, 21.7, 21.7 |
+| Setpoint hold, 23 °C | 23.0, 23.2, 23.3, 23.4, 23.4 |
+| Setpoint sweep, 17 to 25 °C | 18.2, 18.8, 19.5, 20.3, 21.2, 22.2, 23.0, 23.7, 24.3 |
 
 `thermostat-simulator readings` prints the reading for every run, with `--setpoint` (repeatable) and `--read`. The first read at 21 °C, as the temperature check reads it, and at the sweep's two ends:
 
@@ -243,9 +243,9 @@ The four plans:
 | File | Plan | Case and clauses |
 |---|---|---|
 | [`knilb-plan-temperature-check.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-temperature-check.arazzo.yaml) | *Thermostat temperature check* | *Temperature check*: read the status (`online` is true), then the temperature (20 to 24 °C) |
-| [`knilb-plan-setpoint-sweep.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-setpoint-sweep.arazzo.yaml) | *Thermostat setpoint sweep* | *Setpoint sweep*: a setup that reads the status, then nine sequence clauses, 17 to 25 °C, each sending its setpoint and checking the reading is within 2.5 °C of it |
-| [`knilb-plan-setpoint-hold.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-setpoint-hold.arazzo.yaml) | *Thermostat setpoint hold* | *Setpoint hold*: a setup that reads the status, then five sequence clauses, each sending 23 °C and checking the reading is within 2.5 °C of it |
 | [`knilb-plan-temperature-soak.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-temperature-soak.arazzo.yaml) | *Thermostat temperature soak* | *Temperature soak*: a setup that reads the status, then six sequence clauses that only read the temperature (20 to 24 °C) |
+| [`knilb-plan-setpoint-hold.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-setpoint-hold.arazzo.yaml) | *Thermostat setpoint hold* | *Setpoint hold*: a setup that reads the status, then five sequence clauses, each sending 23 °C and checking the reading is within 2.5 °C of it |
+| [`knilb-plan-setpoint-sweep.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-setpoint-sweep.arazzo.yaml) | *Thermostat setpoint sweep* | *Setpoint sweep*: a setup that reads the status, then nine sequence clauses, 17 to 25 °C, each sending its setpoint and checking the reading is within 2.5 °C of it |
 
 ## Configuration
 

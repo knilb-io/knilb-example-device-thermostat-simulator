@@ -18,19 +18,19 @@ def test_the_rows_fold_repeated_clauses() -> None:
         ("Steps", "GET /temperature", "celsius 20 to 24"),
         ("Setup", "GET /status", "online is true"),
         ("", "POST /reset", "celsius is 21"),
-        (
-            "Sequence ×9",
-            'POST /setpoint {"celsius": 17…25}',
-            "celsius is the value sent",
-        ),
-        ("", "GET /temperature", "celsius within 2.5 of the value sent"),
+        ("Sequence ×6", "GET /temperature", "celsius 20 to 24"),
         ("Setup", "GET /status", "online is true"),
         ("", "POST /reset", "celsius is 21"),
         ("Sequence ×5", 'POST /setpoint {"celsius": 23}', "celsius is the value sent"),
         ("", "GET /temperature", "celsius within 2.5 of the value sent"),
         ("Setup", "GET /status", "online is true"),
         ("", "POST /reset", "celsius is 21"),
-        ("Sequence ×6", "GET /temperature", "celsius 20 to 24"),
+        (
+            "Sequence ×9",
+            'POST /setpoint {"celsius": 17…25}',
+            "celsius is the value sent",
+        ),
+        ("", "GET /temperature", "celsius within 2.5 of the value sent"),
     ]
 
 
@@ -169,9 +169,9 @@ def test_the_worked_readings_are_what_the_plans_read() -> None:
         read = {p.case: explain.readings(run, p.file) for p in plans()}
         expected = [
             read["Temperature check"][0],
-            read["Setpoint sweep"][0],
-            read["Setpoint hold"][4],
             read["Temperature soak"][5],
+            read["Setpoint hold"][4],
+            read["Setpoint sweep"][0],
         ]
         table = explain._worked_table(run)
         cells = [c.split("</b>")[0] for c in table.split('<td class="out"><b>')[1:]]
@@ -200,7 +200,7 @@ def test_plan_named() -> None:
 
 
 @pytest.mark.parametrize(
-    "name", ["temperature-check", "setpoint-sweep", "setpoint-hold", "temperature-soak"]
+    "name", ["temperature-check", "temperature-soak", "setpoint-hold", "setpoint-sweep"]
 )
 def test_every_plan_draws(name: str) -> None:
     image = explain.plan_svg(7, explain.plan_named(name))

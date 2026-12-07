@@ -865,9 +865,9 @@ def charts_svg(run: int) -> str:
 
 WORKED = (
     ("Temperature check", DEFAULT_SETPOINT, 1),
-    ("Setpoint sweep, first clause", 17.0, 1),
-    ("Setpoint hold, clause 5", 23.0, 5),
     ("Temperature soak, clause 6", DEFAULT_SETPOINT, 6),
+    ("Setpoint hold, clause 5", 23.0, 5),
+    ("Setpoint sweep, first clause", 17.0, 1),
 )
 """Readings the plans take, as (where, setpoint, read), to work through."""
 
