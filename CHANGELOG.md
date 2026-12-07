@@ -1,6 +1,19 @@
 # CHANGELOG
 
 
+## v0.7.1 (2026-12-07)
+
+### Bug Fixes
+
+- Show the temperature plans together, then the setpoint plans
+  ([`add4635`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/add4635f8994d1a42a7a5dcfffbbacdf269ab22d))
+
+### Chores
+
+- Remove the Raspberry Pi service
+  ([`b0fe15a`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/b0fe15ab2cf0393716450d55f150dc5e84f168d9))
+
+
 ## v0.7.0 (2026-12-07)
 
 ### Features
