@@ -1,6 +1,24 @@
 # CHANGELOG
 
 
+## v0.5.0 (2026-12-07)
+
+### Features
+
+- Remove the contract and diagram commands
+  ([`08dd9db`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/08dd9db93240a13d8f0163663c2a2bc5229a3d47))
+
+### Refactoring
+
+- Give the page and the OpenAPI file their own folders
+  ([`6447752`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/6447752669b0139e82402a0d182606d8f5c22944))
+
+### Breaking Changes
+
+- `thermostat-simulator contract` and `thermostat-simulator diagram` are removed. Use /openapi.yaml
+  and /theory-of-operation.svg?run=<n> on the running simulator.
+
+
 ## v0.4.0 (2026-12-07)
 
 ### Features
