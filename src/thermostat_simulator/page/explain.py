@@ -30,10 +30,10 @@ from thermostat_simulator.page.arazzo import (
 from thermostat_simulator.readings import (
     DEFAULT_SETPOINT,
     RUNS,
+    creep,
     drift,
     reading,
     setpoint_error,
-    soak,
 )
 from thermostat_simulator.thermostat import FIRMWARE_VERSION, Thermostat
 
@@ -53,7 +53,7 @@ class Call:
     request: str
     response: str
     setpoint: float
-    read: int
+    count: int
     conditions: tuple[str, ...] = ()
     passed: bool | None = None
     celsius: float | None = None
@@ -98,9 +98,9 @@ def _walk(run: int) -> tuple[Call, ...]:
             "",
             "",
             f'PUT /simulator/run {{"run": {run}}}',
-            json.dumps({"run": run, "setpoint": 21.0, "read": 0}),
+            json.dumps({"run": run, "setpoint": 21.0, "count": 0}),
             state.setpoint,
-            state.read,
+            state.count,
         )
     ]
     for plan in plans():
@@ -118,7 +118,7 @@ def _walk(run: int) -> tuple[Call, ...]:
                         step.request,
                         json.dumps(body),
                         state.setpoint,
-                        state.read,
+                        state.count,
                         step.conditions,
                         all(holds(c, status, body) for c in step.conditions),
                         body.get("celsius")
@@ -145,7 +145,7 @@ def sequence_text(run: int) -> str:
             plan = name
         lines.append(
             f"{call.number:>2}  {call.request:<34} -> {call.response}"
-            f"   [setpoint {call.setpoint:g}, read {call.read}]"
+            f"   [setpoint {call.setpoint:g}, count {call.count}]"
         )
     return "\n".join(lines) + "\n"
 
@@ -867,9 +867,9 @@ WORKED = (
     ("Temperature check", DEFAULT_SETPOINT, 1),
     ("Temperature soak, clause 6", DEFAULT_SETPOINT, 6),
     ("Setpoint hold, clause 5", 23.0, 5),
-    ("Setpoint sweep, first clause", 17.0, 1),
+    ("Setpoint sweep, clause 1", 17.0, 1),
 )
-"""Readings the plans take, as (where, setpoint, read), to work through."""
+"""Readings the plans take, as (where, setpoint, count), to work through."""
 
 
 def _example(schema: dict[str, Any]) -> dict[str, Any]:
@@ -918,13 +918,14 @@ def _contract_operations() -> list[_Operation]:
 
 
 def _control_operations(current: int) -> list[_Operation]:
-    state = {"run": current, "setpoint": DEFAULT_SETPOINT, "read": 0}
+    state = {"run": current, "setpoint": DEFAULT_SETPOINT, "count": 0}
     return [
         _Operation(
             "GET",
             "/simulator",
             "Read the simulator's state",
-            "The run, the setpoint and the read count.",
+            "The run, the setpoint and the count: how many times the temperature has "
+            "been read at that setpoint.",
             None,
             None,
             (("200", "Successful Response", state),),
@@ -934,7 +935,7 @@ def _control_operations(current: int) -> list[_Operation]:
             "/simulator/run",
             "Go to a run",
             f"Goes to that run, puts the setpoint back to {DEFAULT_SETPOINT:g} °C "
-            "and the read count to 0.",
+            "and the count to 0.",
             None,
             {"run": current},
             (
@@ -1010,14 +1011,14 @@ def _signed(value: float) -> str:
 def _worked_table(run: int) -> str:
     """The readings worked through, grouped into inputs, the terms and the output."""
     body = []
-    for where, setpoint, read in WORKED:
+    for where, setpoint, count in WORKED:
         body.append(
             "<tr>"
             f"<td>{escape(where)}</td><td>{run}</td><td>{setpoint:g}</td>"
-            f"<td>{read}</td>"
+            f"<td>{count}</td>"
             f"<td>{_signed(setpoint_error(setpoint))}</td><td>{_signed(drift(run))}</td>"
-            f"<td>{_signed(soak(read))}</td>"
-            f'<td class="out"><b>{reading(run, setpoint, read):.1f}</b></td>'
+            f"<td>{_signed(creep(count))}</td>"
+            f'<td class="out"><b>{reading(run, setpoint, count):.1f}</b></td>'
             "</tr>"
         )
     return f"""<table class="numbers worked">
@@ -1025,9 +1026,9 @@ def _worked_table(run: int) -> str:
 </colgroup>
 <tr class="groups"><th></th><th colspan="3">Inputs</th>
 <th colspan="3">Calculated from the inputs</th><th>Output</th></tr>
-<tr><th>Where a plan reads it</th><th>Run</th><th>Setpoint</th><th>Read</th>
+<tr><th>Example</th><th>Run</th><th>Setpoint</th><th>Count</th>
 <th>Setpoint error<span>from setpoint</span></th><th>Drift<span>from run</span></th>
-<th>Creep<span>from read</span></th><th>Reading<span>setpoint + the three</span></th>
+<th>Creep<span>from count</span></th><th>Reading<span>setpoint + the three</span></th>
 </tr>
 {"".join(body)}
 </table>"""
@@ -1042,6 +1043,7 @@ def _how_it_works(view: View, base_url: str) -> str:
         f"-H 'Content-Type: application/json' -d '{{\"run\": {current}}}'"
     )
     names = ", ".join(escape(p.case) for p in plans())
+    taken = sum(len(readings(run, p.file)) for p in plans())
     return f"""<p class="source">Thermostat API, from
 <a href="/openapi.yaml">thermostat.openapi.yaml</a>.</p>
 <p>A stand-in for a thermostat. Four test plans are included ({names}). Every
@@ -1064,27 +1066,28 @@ the length of the series the charts below draw. Any other run gets a 422.</td>
 <tr><td>Setpoint</td><td>{DEFAULT_SETPOINT:g} °C</td>
 <td><code>POST /setpoint</code></td>
 <td><code>POST /reset</code> or <code>PUT /simulator/run</code></td></tr>
-<tr><td>Read count</td><td>0</td><td>Each <code>GET /temperature</code> adds 1</td>
+<tr><td>Count</td><td>0</td><td>Each <code>GET /temperature</code> adds 1</td>
 <td>The setpoint changes to a new value, <code>POST /reset</code> or
 <code>PUT /simulator/run</code></td></tr>
 </table>
 <p>This page never changes them. Its run buttons (<code>?preview=</code>) and the
 thermostat's arrows (<code>?setpoint=</code>) only change what the page shows.</p>
 <h3>Every reading is one fixed equation</h3>
-<p><code>temperature = setpoint + setpoint error + drift(run) + creep(read)</code></p>
+<p><code>temperature = setpoint + setpoint error + drift(run) + creep(count)</code></p>
 <ul>
 <li><b>Setpoint error</b>: the reading falls short of the setpoint, back towards
 the room's {DEFAULT_SETPOINT:g} °C, by 0.06 °C times the square of the distance.</li>
 <li><b>Drift</b>: the room warms about 1.2 °C over the {RUNS} runs, with a small
 wobble.</li>
-<li><b>Creep</b>: each further read at the same setpoint reads a little higher, up
-to 0.6 °C. A new setpoint starts the count again.</li>
+<li><b>Creep</b>: the reading rises a little as the count goes up, by 0.6 °C at
+most. The count is how many times the temperature has been read at this setpoint; a
+new setpoint puts it back to 0.</li>
 <li><code>POST /reset</code> puts the setpoint back to {DEFAULT_SETPOINT:g} °C and
-reads count from 0. Every plan calls it in its Setup clause, so every case starts
-from the same state. <code>GET /status</code> only reads.</li>
+the count to 0. Every plan calls it in its Setup clause, so every case starts
+from the same state. <code>GET /status</code> changes nothing.</li>
 </ul>
 <p>Nothing else goes in: no clock, no random numbers, no memory of earlier runs.
-The same run, setpoint and read give the same reading on any machine, any day, so
+The same run, setpoint and count give the same reading on any machine, any day, so
 repeating a series repeats its history exactly, as the curl calls under The API
 show.</p>
 <h3>Try another run</h3>
@@ -1093,7 +1096,9 @@ thermostat's arrows only preview; during a test, <code>POST /setpoint</code> set
 it.</p>
 {_run_toggle(view)}
 {charts_svg(run)}
-<p>Given run {run}, the readings the plans take:</p>
+<h3>Examples: how a reading is built</h3>
+<p>These are only {len(WORKED)} of the {taken} readings the plans take in run {run}: one
+example from each plan. The charts above show all {taken}.</p>
 {_worked_table(run)}"""
 
 

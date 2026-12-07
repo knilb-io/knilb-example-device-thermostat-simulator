@@ -115,11 +115,11 @@ class Run(BaseModel):
 
 
 class SimulatorState(BaseModel):
-    """The simulator's controls: the run, the setpoint and the read count."""
+    """The simulator's controls: the run, the setpoint and the count."""
 
     run: int
     setpoint: float
-    read: int
+    count: int
 
     @classmethod
     def of(cls, state: State) -> SimulatorState:
@@ -127,7 +127,7 @@ class SimulatorState(BaseModel):
         return cls(
             run=state.run,
             setpoint=state.setpoint,
-            read=state.read,
+            count=state.count,
         )
 
 
@@ -198,7 +198,8 @@ def create_app(thermostat: Thermostat | None = None) -> FastAPI:
         "/reset",
         operation_id="resetThermostat",
         summary="Reset the thermostat",
-        description="Puts the setpoint back to 21 °C and starts counting reads again.",
+        description="Puts the setpoint back to 21 °C and the count of temperature "
+        "reads to 0.",
         response_model=Setpoint,
     )
     def reset() -> Setpoint:

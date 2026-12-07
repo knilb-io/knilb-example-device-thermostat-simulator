@@ -34,7 +34,7 @@ def test_the_ends_of_a_sweep_read_furthest_from_their_setpoints(run: int) -> Non
 
 @pytest.mark.parametrize("run", range(1, RUNS + 1))
 def test_reads_at_one_setpoint_creep_up_and_level_off(run: int) -> None:
-    values = [reading(run, 23.0, read) for read in range(1, 7)]
+    values = [reading(run, 23.0, count) for count in range(1, 7)]
     assert values == sorted(values)
     assert values[-1] - values[0] >= 0.3
     assert values[-1] - values[0] <= 0.6
@@ -57,6 +57,6 @@ def test_a_run_outside_one_to_forty_is_refused(run: int) -> None:
         reading(run, DEFAULT_SETPOINT)
 
 
-def test_a_read_below_one_is_refused() -> None:
+def test_a_count_below_one_is_refused() -> None:
     with pytest.raises(ValueError, match="below 1"):
         reading(1, DEFAULT_SETPOINT, 0)

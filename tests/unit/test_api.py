@@ -18,7 +18,7 @@ def test_status_only_reads(client: TestClient) -> None:
     response = client.get("/status")
     assert response.status_code == 200
     assert response.json() == {"online": True, "firmware_version": FIRMWARE_VERSION}
-    assert state(client) == {"run": 1, "setpoint": 25.0, "read": 1}
+    assert state(client) == {"run": 1, "setpoint": 25.0, "count": 1}
 
 
 def test_reset_starts_afresh(client: TestClient) -> None:
@@ -27,12 +27,12 @@ def test_reset_starts_afresh(client: TestClient) -> None:
     response = client.post("/reset")
     assert response.status_code == 200
     assert response.json() == {"celsius": 21.0}
-    assert state(client) == {"run": 1, "setpoint": 21.0, "read": 0}
+    assert state(client) == {"run": 1, "setpoint": 21.0, "count": 0}
 
 
 def test_temperature_gives_the_reading(client: TestClient) -> None:
-    for read in (1, 2):
-        assert client.get("/temperature").json() == {"celsius": reading(1, 21.0, read)}
+    for count in (1, 2):
+        assert client.get("/temperature").json() == {"celsius": reading(1, 21.0, count)}
 
 
 def test_setpoint(client: TestClient) -> None:
@@ -60,7 +60,7 @@ def test_set_run(client: TestClient) -> None:
     assert response.json() == {
         "run": 7,
         "setpoint": 21.0,
-        "read": 0,
+        "count": 0,
     }
     assert client.get("/temperature").json() == {"celsius": reading(7, 21.0)}
 

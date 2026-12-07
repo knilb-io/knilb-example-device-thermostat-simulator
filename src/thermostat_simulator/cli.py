@@ -70,10 +70,10 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"a setpoint to list (repeatable; default {DEFAULT_SETPOINT:g})",
     )
     readings.add_argument(
-        "--read",
+        "--count",
         type=int,
         default=1,
-        help="which read at the setpoint, from 1 (default 1)",
+        help="the count at the setpoint: 1 is its first read (default 1)",
     )
 
     commands.add_parser("version", help="print the package version")
@@ -157,6 +157,6 @@ def _readings(args: argparse.Namespace, out: TextIO) -> int:
     setpoints: list[float] = args.setpoint or [DEFAULT_SETPOINT]
     print("run\t" + "\t".join(f"{s:g}" for s in setpoints), file=out)
     for run in range(1, RUNS + 1):
-        cells = (f"{reading(run, s, args.read):.1f}" for s in setpoints)
+        cells = (f"{reading(run, s, args.count):.1f}" for s in setpoints)
         print(f"{run}\t" + "\t".join(cells), file=out)
     return 0

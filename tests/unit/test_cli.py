@@ -69,9 +69,9 @@ def test_readings() -> None:
     assert len(lines) == 41
 
 
-def test_readings_with_setpoints_and_a_read() -> None:
+def test_readings_with_setpoints_and_a_count() -> None:
     out = io.StringIO()
-    argv = ["readings", "--setpoint", "17", "--setpoint", "25", "--read", "3"]
+    argv = ["readings", "--setpoint", "17", "--setpoint", "25", "--count", "3"]
     assert main(argv, out=out) == 0
     assert out.getvalue().splitlines()[1] == "1\t18.5\t24.6"
 

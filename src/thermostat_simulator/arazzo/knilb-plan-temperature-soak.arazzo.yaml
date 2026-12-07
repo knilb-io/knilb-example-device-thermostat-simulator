@@ -1,8 +1,8 @@
 # The temperature soak: clauses that only read.
 #
 # The setup checks the thermostat is online and resets it with POST /reset, which
-# puts the setpoint back to the default, 21 °C, and starts counting reads again. Each of the six sequence clauses then only reads the temperature, which
-# creeps up from clause to clause as the thermostat holds the setpoint.
+# puts the setpoint back to the default, 21 °C, and the count to 0. Each of the six
+# sequence clauses then only reads the temperature, which creeps up from clause to clause as the thermostat holds the setpoint.
 #
 # sourceDescriptions[0].url points at the Thermostat API in this
 # repository. Before importing the file into Knilb, replace it with the address

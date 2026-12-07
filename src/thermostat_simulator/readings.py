@@ -1,4 +1,4 @@
-"""The readings: a fixed, repeatable temperature for every run, setpoint and read.
+"""The readings: a fixed, repeatable temperature for every run, setpoint and count.
 
 A reading depends on three things, and nothing else:
 
@@ -8,13 +8,13 @@ A reading depends on three things, and nothing else:
 - **The setpoint.** The further it is from the room's 21 °C, the further the
   reading falls short of it, so in a sweep the ends read furthest from their
   setpoints.
-- **The read**: how many temperature reads the thermostat has answered at this
-  setpoint since the last reset. The reading creeps up over the reads, levelling
+- **The count**: how many times the temperature has been read at this setpoint since
+  the last reset, this time included. The reading creeps up with the count, levelling
   off about 0.6 °C up, so a hold or a soak moves from clause to clause. Changing the
-  setpoint to a new value starts the count again, so every clause of a sweep is a
-  first read.
+  setpoint to a new value puts the count back to 0, so every clause of a sweep reads
+  at count 1.
 
-The same run, setpoint and read always give the same reading. There is no run
+The same run, setpoint and count always give the same reading. There is no run
 outside 1 to :data:`RUNS`, so the simulator never invents a value.
 """
 
@@ -40,11 +40,11 @@ WOBBLE = 0.12
 SETPOINT_ERROR = 0.06
 """How fast the setpoint error grows: ``SETPOINT_ERROR * distance²`` °C."""
 
-SOAK = 0.6
+CREEP = 0.6
 """How far the reading creeps over a long hold or soak, in °C."""
 
-SOAK_RATE = 0.7
-"""What is left of the creep after each further read."""
+CREEP_RATE = 0.7
+"""What is left of the creep each time the count goes up."""
 
 
 def drift(run: int) -> float:
@@ -58,20 +58,20 @@ def setpoint_error(setpoint: float) -> float:
     return -SETPOINT_ERROR * distance * abs(distance)
 
 
-def soak(read: int) -> float:
-    """How far the reading has crept by the ``read``-th read at one setpoint."""
-    return SOAK * (1 - SOAK_RATE ** (read - 1))
+def creep(count: int) -> float:
+    """How far the reading has crept up at ``count``, in °C."""
+    return CREEP * (1 - CREEP_RATE ** (count - 1))
 
 
-def reading(run: int, setpoint: float, read: int = 1) -> float:
-    """The temperature in °C for ``run`` at ``setpoint``, on the ``read``-th read.
+def reading(run: int, setpoint: float, count: int = 1) -> float:
+    """The temperature in °C for ``run`` at ``setpoint`` and ``count``.
 
     Raises:
-        ValueError: ``run`` is not 1 to :data:`RUNS`, or ``read`` is below 1.
+        ValueError: ``run`` is not 1 to :data:`RUNS`, or ``count`` is below 1.
     """
     if not 1 <= run <= RUNS:
         raise ValueError(f"run {run} is not 1 to {RUNS}")
-    if read < 1:
-        raise ValueError(f"read {read} is below 1")
-    value = setpoint + setpoint_error(setpoint) + drift(run) + soak(read)
+    if count < 1:
+        raise ValueError(f"count {count} is below 1")
+    value = setpoint + setpoint_error(setpoint) + drift(run) + creep(count)
     return round(value, 1)

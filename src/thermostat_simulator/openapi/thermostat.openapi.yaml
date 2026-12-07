@@ -11,8 +11,8 @@ info:
   description: >-
     A thermostat with two reads, a setpoint and a reset. Readings follow a fixed
     equation, so a series of test runs reads the same values every time it is
-    repeated. POST /reset puts the setpoint back to 21 °C and the read count to
-    0; every test plan calls it in its setup. No authentication: bench LAN only.
+    repeated. POST /reset puts the setpoint back to 21 °C and the count of
+    temperature reads to 0; every test plan calls it in its setup. No authentication: bench LAN only.
 servers:
   - url: http://localhost:8000
     description: thermostat-simulator serve, on the same machine
@@ -69,7 +69,7 @@ paths:
     post:
       operationId: resetThermostat
       summary: Reset the thermostat
-      description: Puts the setpoint back to 21 °C and starts counting reads again.
+      description: Puts the setpoint back to 21 °C and the count of temperature reads to 0.
       responses:
         '200':
           description: Successful Response

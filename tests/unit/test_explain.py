@@ -102,7 +102,7 @@ def test_the_page() -> None:
     preview = explain.page(18, 2)
     assert "Try it: set run 2," in preview and "-d '{\"run\": 2}'" in preview
     assert "{&quot;run&quot;: 18}" not in preview
-    assert "Given run 18," in preview
+    assert "readings the plans take in run 18:" in preview
     assert "<h3>What the simulator keeps</h3>" in preview
     assert "the length of the series the charts below draw" in preview
     assert 'href="/?preview=1&amp;plan=setpoint-sweep" aria-current="page"' in first
@@ -177,6 +177,10 @@ def test_the_worked_readings_are_what_the_plans_read() -> None:
         cells = [c.split("</b>")[0] for c in table.split('<td class="out"><b>')[1:]]
         assert cells == [f"{v:.1f}" for v in expected]
         assert '<th colspan="3">Calculated from the inputs</th>' in table
+        assert (
+            f"These are only 4 of the 21 readings the plans take in run {run}: one\n"
+            "example from each plan."
+        ) in explain.page(run, run)
     assert explain._signed(-0.0001) == "+0.00"
 
 
