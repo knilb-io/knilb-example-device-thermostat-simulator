@@ -29,7 +29,7 @@ HOLD = ARAZZO / "knilb-plan-setpoint-hold.arazzo.yaml"
 SWEEP = ARAZZO / "knilb-plan-setpoint-sweep.arazzo.yaml"
 PLANS = [CHECK, SOAK, HOLD, SWEEP]
 IDS = ["check", "soak", "hold", "sweep"]
-CONTRACT = ROOT / "src" / "thermostat_simulator" / "openapi" / "thermostat.openapi.yaml"
+CONTRACT = ROOT / "src/thermostat_simulator/openapi/thermostat-simulator.openapi.yaml"
 
 COMPARISONS: dict[str, Callable[[Any, Any], bool]] = {
     "==": operator.eq,

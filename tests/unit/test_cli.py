@@ -34,7 +34,7 @@ def test_export_writes_the_packaged_files(tmp_path: Path) -> None:
 
 def test_export_defaults_to_the_current_folder(tmp_path: Path) -> None:
     assert main(["export"], out=io.StringIO()) == 0
-    assert (tmp_path / "openapi" / "thermostat.openapi.yaml").is_file()
+    assert (tmp_path / "openapi" / "thermostat-simulator.openapi.yaml").is_file()
 
 
 def test_export_never_overwrites(

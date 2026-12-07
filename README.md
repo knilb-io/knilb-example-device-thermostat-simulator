@@ -7,7 +7,7 @@ This is demonstration code for the [Knilb](https://www.knilb.com) test platform:
 The repository holds four things:
 
 - **The simulator**, `thermostat-simulator`, a small FastAPI service.
-- **The Thermostat Simulator API**, [`thermostat.openapi.yaml`](src/thermostat_simulator/openapi/thermostat.openapi.yaml) (OpenAPI 3.1): two reads, a setpoint and a reset. This file is the source of truth. The simulator serves it unchanged, and a test fails if the simulator's routes would describe anything different.
+- **The Thermostat Simulator API**, [`thermostat-simulator.openapi.yaml`](src/thermostat_simulator/openapi/thermostat-simulator.openapi.yaml) (OpenAPI 3.1): two reads, a setpoint and a reset. This file is the source of truth. The simulator serves it unchanged, and a test fails if the simulator's routes would describe anything different.
 - **Four Arazzo files** in [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), each one a Knilb test plan: a temperature check, a temperature soak, a setpoint hold and a setpoint sweep. They ship with the simulator, which serves them at `/arazzo/<file>` and draws its explanation page from them.
 - **This README.**
 
@@ -191,7 +191,7 @@ Every plan passes on every run. The equation is in [`readings.py`](src/thermosta
 
 ## API
 
-The Thermostat Simulator API, as [`thermostat.openapi.yaml`](src/thermostat_simulator/openapi/thermostat.openapi.yaml) describes it. No authentication: bench LAN only. The running service also serves the file at `/openapi.yaml`, and as JSON at `/openapi.json`.
+The Thermostat Simulator API, as [`thermostat-simulator.openapi.yaml`](src/thermostat_simulator/openapi/thermostat-simulator.openapi.yaml) describes it. No authentication: bench LAN only. The running service also serves the file at `/openapi.yaml`, and as JSON at `/openapi.json`.
 
 | Operation | Request | Response |
 |---|---|---|
@@ -226,7 +226,7 @@ The page at `/` never changes them: `?preview=` and `?setpoint=` only change wha
 
 ## Knilb set-up
 
-1. **Import the specification.** `thermostat-simulator export -o knilb-files` writes the files Knilb needs: the OpenAPI file in `openapi/` and the four Arazzo files in `arazzo/`. It never overwrites a file. Import `openapi/thermostat.openapi.yaml` as an interface specification.
+1. **Import the specification.** `thermostat-simulator export -o knilb-files` writes the files Knilb needs: the OpenAPI file in `openapi/` and the four Arazzo files in `arazzo/`. It never overwrites a file. Import `openapi/thermostat-simulator.openapi.yaml` as an interface specification.
 2. **Register the device.** Register a device at the simulator's address, `http://<host>:8000` (exact, no trailing slash), and add the Thermostat Simulator API to it.
 3. **Point the Arazzo files at your specification.** In each of the four files in `arazzo/`, `sourceDescriptions[0].url` points at the exported OpenAPI file. Knilb needs the address of your own copy instead: on the specification's page, copy the **URL** line and paste it in as the `url`.
 4. **Create the plans.** For each file, go to **Plans**, choose **New Plan**, then *"From an Arazzo file"*, pick the file and save. Knilb makes one plan per file, each starting with the Setup clause *Thermostat is online and reset*. See Knilb's [Create a plan from an Arazzo file](https://docs.knilb.com/how-to/create-a-plan-from-an-arazzo-file/).

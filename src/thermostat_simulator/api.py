@@ -1,6 +1,6 @@
 """The FastAPI application: the Thermostat Simulator API, plus the simulator's controls.
 
-The contract is the committed ``thermostat.openapi.yaml``. The service serves
+The contract is the committed ``thermostat-simulator.openapi.yaml``. The service serves
 it unchanged at ``/openapi.yaml`` (and as JSON at ``/openapi.json``, which ``/docs``
 reads), and the contract test fails if the routes and models below would generate
 anything different.
@@ -29,7 +29,7 @@ from thermostat_simulator.page.explain import page, plan_named, svg
 from thermostat_simulator.readings import DEFAULT_SETPOINT, RUNS
 from thermostat_simulator.thermostat import FIRMWARE_VERSION, State, Thermostat
 
-CONTRACT_NAME = "thermostat.openapi.yaml"
+CONTRACT_NAME = "thermostat-simulator.openapi.yaml"
 MIN_SETPOINT = 5.0
 MAX_SETPOINT = 35.0
 SETPOINT_ERROR = (

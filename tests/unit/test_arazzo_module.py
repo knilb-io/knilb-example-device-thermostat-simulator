@@ -13,7 +13,7 @@ def test_text_serves_only_the_packaged_files() -> None:
         "# The temperature soak"
     )
     with pytest.raises(KeyError):
-        arazzo.text("../openapi/thermostat.openapi.yaml")
+        arazzo.text("../openapi/thermostat-simulator.openapi.yaml")
 
 
 def test_comparisons() -> None:

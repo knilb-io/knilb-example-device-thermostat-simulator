@@ -97,7 +97,7 @@ def test_the_page() -> None:
     assert "<code>PUT /simulator</code>" in current
     assert "worked through" not in current and "Try another run" in current
     assert '<a href="/" aria-current="page">How it works</a>' in current
-    assert '<a href="/openapi.yaml">thermostat.openapi.yaml</a>' in current
+    assert '<a href="/openapi.yaml">thermostat-simulator.openapi.yaml</a>' in current
     assert "Knilb" not in current
     sweep = explain.plan_named("setpoint-sweep")
     first = explain.page(1, 3, sweep)

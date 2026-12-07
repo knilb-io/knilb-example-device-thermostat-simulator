@@ -122,7 +122,7 @@ def contract() -> dict[str, Any]:
     """The Thermostat Simulator API document, parsed once."""
     document: dict[str, Any] = yaml.safe_load(
         files("thermostat_simulator")
-        .joinpath("openapi", "thermostat.openapi.yaml")
+        .joinpath("openapi", "thermostat-simulator.openapi.yaml")
         .read_text(encoding="utf-8")
     )
     return document

@@ -1046,7 +1046,7 @@ def _how_it_works(view: View, base_url: str) -> str:
     names = ", ".join(escape(p.case) for p in plans())
     taken = sum(len(readings(run, p.file)) for p in plans())
     return f"""<p class="source">Thermostat Simulator API, from
-<a href="/openapi.yaml">thermostat.openapi.yaml</a>.</p>
+<a href="/openapi.yaml">thermostat-simulator.openapi.yaml</a>.</p>
 <p>A stand-in for a thermostat. Four test plans are included ({names}). Every
 temperature it answers comes from one fixed equation.</p>
 <h3>The API</h3>
