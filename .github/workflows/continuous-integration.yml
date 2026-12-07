@@ -90,7 +90,7 @@ jobs:
           /tmp/smoke/bin/pip install --quiet dist/*.whl
           /tmp/smoke/bin/thermostat-simulator serve --host 127.0.0.1 --port 8000 &
           for _ in $(seq 30); do curl -sf localhost:8000/simulator >/dev/null && break; sleep 1; done
-          curl -sf localhost:8000/openapi.yaml | diff - src/thermostat_simulator/thermostat-bench-openapi.yaml
+          curl -sf localhost:8000/openapi.yaml | diff - src/thermostat_simulator/openapi/thermostat-bench-openapi.yaml
           curl -sf localhost:8000/status
           test "$(curl -sf localhost:8000/temperature)" = '{"celsius":21.2}'
           curl -sf -X POST localhost:8000/setpoint -H 'Content-Type: application/json' -d '{"celsius": 17}'

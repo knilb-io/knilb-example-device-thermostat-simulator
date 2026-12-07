@@ -14,7 +14,7 @@ info:
   version: 1.0.0
 sourceDescriptions:
   - name: thermostat
-    url: ../thermostat-bench-openapi.yaml
+    url: ../openapi/thermostat-bench-openapi.yaml
     type: openapi
 workflows:
   - workflowId: soak

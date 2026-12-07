@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Any, TextIO
 
 from thermostat_simulator import __version__
-from thermostat_simulator.arazzo import FILES
 from thermostat_simulator.config import PREFIX, Settings, load_settings
+from thermostat_simulator.page.arazzo import FILES
 from thermostat_simulator.readings import DEFAULT_SETPOINT, RUNS, reading
 
 Runner = Callable[..., Any]
@@ -160,7 +160,7 @@ def _readings(args: argparse.Namespace, out: TextIO) -> int:
 
 
 def _diagram(args: argparse.Namespace, out: TextIO) -> int:
-    from thermostat_simulator.explain import plan_named, plan_svg, svg
+    from thermostat_simulator.page.explain import plan_named, plan_svg, svg
 
     if not 1 <= args.run <= RUNS:
         print(f"thermostat-simulator: --run must be 1 to {RUNS}", file=sys.stderr)

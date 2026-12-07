@@ -29,7 +29,9 @@ HOLD = ARAZZO / "setpoint-hold.arazzo.yaml"
 SOAK = ARAZZO / "soak.arazzo.yaml"
 PLANS = [DAILY, SWEEP, HOLD, SOAK]
 IDS = ["daily", "sweep", "hold", "soak"]
-CONTRACT = ROOT / "src" / "thermostat_simulator" / "thermostat-bench-openapi.yaml"
+CONTRACT = (
+    ROOT / "src" / "thermostat_simulator" / "openapi" / "thermostat-bench-openapi.yaml"
+)
 
 COMPARISONS: dict[str, Callable[[Any, Any], bool]] = {
     "==": operator.eq,
@@ -219,7 +221,7 @@ def test_what_ran_before_does_not_change_readings(client: TestClient) -> None:
 
 def test_the_explanation_plays_the_files(client: TestClient) -> None:
     """The page's steps, results and readings are what the Arazzo files produce."""
-    from thermostat_simulator import arazzo, explain
+    from thermostat_simulator.page import arazzo, explain
 
     assert set(arazzo.FILES) == {p.name for p in ARAZZO.glob("*.arazzo.yaml")}
     assert [p.file for p in arazzo.plans()] == [p.name for p in PLANS]

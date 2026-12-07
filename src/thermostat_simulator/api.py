@@ -23,8 +23,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
-from thermostat_simulator import __version__, arazzo
-from thermostat_simulator.explain import page, plan_named, svg
+from thermostat_simulator import __version__
+from thermostat_simulator.page import arazzo
+from thermostat_simulator.page.explain import page, plan_named, svg
 from thermostat_simulator.readings import DEFAULT_SETPOINT, RUNS
 from thermostat_simulator.thermostat import FIRMWARE_VERSION, State, Thermostat
 
@@ -46,7 +47,7 @@ def contract_text() -> str:
     """Return the Thermostat bench API document, exactly as committed."""
     return (
         files("thermostat_simulator")
-        .joinpath(CONTRACT_NAME)
+        .joinpath("openapi", CONTRACT_NAME)
         .read_text(encoding="utf-8")
     )
 

@@ -18,7 +18,7 @@ from dataclasses import dataclass, replace
 from html import escape
 from typing import Any
 
-from thermostat_simulator.arazzo import (
+from thermostat_simulator.page.arazzo import (
     Clause,
     Plan,
     Step,

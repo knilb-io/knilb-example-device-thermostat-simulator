@@ -4,14 +4,14 @@ from typing import Any
 
 import pytest
 
-from thermostat_simulator import arazzo
-from thermostat_simulator.arazzo import Comparison, comparisons, holds, parse
+from thermostat_simulator.page import arazzo
+from thermostat_simulator.page.arazzo import Comparison, comparisons, holds, parse
 
 
 def test_text_serves_only_the_packaged_files() -> None:
     assert arazzo.text("soak.arazzo.yaml").startswith("# The soak")
     with pytest.raises(KeyError):
-        arazzo.text("../thermostat-bench-openapi.yaml")
+        arazzo.text("../openapi/thermostat-bench-openapi.yaml")
 
 
 def test_comparisons() -> None:

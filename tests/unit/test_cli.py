@@ -43,7 +43,7 @@ def test_readings_with_setpoints_and_a_read() -> None:
 
 
 def test_diagram(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    from thermostat_simulator.explain import svg
+    from thermostat_simulator.page.explain import svg
 
     out = io.StringIO()
     assert main(["diagram"], out=out) == 0
@@ -53,7 +53,7 @@ def test_diagram(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert target.read_text(encoding="utf-8") == svg(12)
     sweep = tmp_path / "sweep.svg"
     assert main(["diagram", "--plan", "setpoint-sweep", "-o", str(sweep)]) == 0
-    from thermostat_simulator.explain import plan_named, plan_svg
+    from thermostat_simulator.page.explain import plan_named, plan_svg
 
     expected = plan_svg(1, plan_named("setpoint-sweep"))
     assert sweep.read_text(encoding="utf-8") == expected
@@ -63,7 +63,7 @@ def test_diagram(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
 
 def test_the_readme_image_is_generated() -> None:
     from tests.conftest import ROOT
-    from thermostat_simulator.explain import plan_named, plan_svg, svg
+    from thermostat_simulator.page.explain import plan_named, plan_svg, svg
 
     image = ROOT / "docs" / "theory-of-operation.svg"
     assert image.read_text(encoding="utf-8") == svg(1), (
@@ -80,7 +80,7 @@ def test_the_readme_image_is_generated() -> None:
 
 def test_the_readme_call_list_is_run_one() -> None:
     from tests.conftest import ROOT
-    from thermostat_simulator.explain import sequence_text
+    from thermostat_simulator.page.explain import sequence_text
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     block = readme.split("```calls\n", 1)[1].split("```", 1)[0]

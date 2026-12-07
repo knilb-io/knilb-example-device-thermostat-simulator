@@ -7,7 +7,7 @@ This is demonstration code for the [Knilb](https://www.knilb.com) test platform:
 The repository holds four things:
 
 - **The simulator**, `thermostat-simulator`, a small FastAPI service.
-- **The Thermostat bench API**, [`thermostat-bench-openapi.yaml`](src/thermostat_simulator/thermostat-bench-openapi.yaml) (OpenAPI 3.1): two reads, a setpoint and a reset. This file is the source of truth. The simulator serves it unchanged, and a test fails if the simulator's routes would describe anything different.
+- **The Thermostat bench API**, [`thermostat-bench-openapi.yaml`](src/thermostat_simulator/openapi/thermostat-bench-openapi.yaml) (OpenAPI 3.1): two reads, a setpoint and a reset. This file is the source of truth. The simulator serves it unchanged, and a test fails if the simulator's routes would describe anything different.
 - **Four Arazzo files** in [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), each one a Knilb test plan: a daily check, a setpoint sweep, a setpoint hold and a soak. They ship with the simulator, which serves them at `/arazzo/<file>` and draws its explanation page from them.
 - **This README.**
 
@@ -189,7 +189,7 @@ Every plan passes on every run. The equation is in [`readings.py`](src/thermosta
 
 ## API
 
-The Thermostat bench API, as [`thermostat-bench-openapi.yaml`](src/thermostat_simulator/thermostat-bench-openapi.yaml) describes it. No authentication: bench LAN only. The running service also serves the file at `/openapi.yaml`, and as JSON at `/openapi.json`.
+The Thermostat bench API, as [`thermostat-bench-openapi.yaml`](src/thermostat_simulator/openapi/thermostat-bench-openapi.yaml) describes it. No authentication: bench LAN only. The running service also serves the file at `/openapi.yaml`, and as JSON at `/openapi.json`.
 
 | Operation | Request | Response |
 |---|---|---|
@@ -224,9 +224,9 @@ The page at `/` never changes them: `?preview=` and `?setpoint=` only change wha
 
 ## Knilb set-up
 
-1. **Import the specification.** Import [`thermostat-bench-openapi.yaml`](src/thermostat_simulator/thermostat-bench-openapi.yaml) as an interface specification, or fetch it from the running simulator with `curl -s http://<host>:8000/openapi.yaml -o thermostat-bench-openapi.yaml`.
+1. **Import the specification.** Import [`thermostat-bench-openapi.yaml`](src/thermostat_simulator/openapi/thermostat-bench-openapi.yaml) as an interface specification, or fetch it from the running simulator with `curl -s http://<host>:8000/openapi.yaml -o thermostat-bench-openapi.yaml`.
 2. **Register the device.** Register a device at the simulator's address, `http://<host>:8000` (exact, no trailing slash), and add the Thermostat bench API to it.
-3. **Point the Arazzo files at your specification.** Take the files from [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), or from the running simulator at `http://<host>:8000/arazzo/<file>`. Each file's `sourceDescriptions[0].url` points at the YAML beside it in this repository. Knilb needs the address of your own copy instead: on the specification's page, copy the **URL** line and paste it in as the `url`.
+3. **Point the Arazzo files at your specification.** Take the files from [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), or from the running simulator at `http://<host>:8000/arazzo/<file>`. Each file's `sourceDescriptions[0].url` points at the OpenAPI file in this repository. Knilb needs the address of your own copy instead: on the specification's page, copy the **URL** line and paste it in as the `url`.
 4. **Create the plans.** For each file, go to **Plans**, choose **New Plan**, then *"From an Arazzo file"*, pick the file and save. Knilb makes one plan per file, each starting with the Setup clause *Thermostat is online and reset*. See Knilb's [Create a plan from an Arazzo file](https://docs.knilb.com/how-to/create-a-plan-from-an-arazzo-file/).
 5. **Deploy and run.** Create a deployment with one of the plans, cast the `thermostat` role onto the simulator device, and assign it to the machine that runs `knilb run` (see Knilb's [Run tests](https://docs.knilb.com/how-to/run-tests/)). For a series, run [`examples/run-series.sh`](examples/run-series.sh) on that machine. For each run, 1 to 40, it sets the run on the simulator, then calls `knilb run`:
 
@@ -313,7 +313,25 @@ make check               # ruff, mypy --strict, pytest with 95% branch coverage
 make wheel               # build dist/thermostat_simulator-<version>-py3-none-any.whl
 ```
 
-Layout: `src/thermostat_simulator/` (`readings.py` the equation behind the readings, `thermostat.py` the run, the setpoint and the read count, `api.py` the FastAPI app and its models, `explain.py` the theory of operation page and image, `config.py`, `arazzo.py` reads the Arazzo files, `cli.py`, the YAML, and `arazzo/` the four plans), `docs/` (the README's images), `tests/` (`unit/`, `contract/`), `examples/` (the run script), `deploy/` (the systemd unit).
+Layout:
+
+```text
+src/thermostat_simulator/
+  readings.py      the equation behind the readings
+  thermostat.py    the run, the setpoint and the read count
+  api.py           the FastAPI app and its models
+  cli.py           the thermostat-simulator command
+  config.py        the settings
+  openapi/         the Thermostat bench API
+  arazzo/          the four test plans
+  page/            the theory of operation page and images, drawn from arazzo/
+examples/          a run script to start from
+deploy/            the systemd unit
+docs/              the README's images
+tests/             unit/ and contract/
+```
+
+The OpenAPI and Arazzo files are inside the package because the simulator serves them and draws its page from them, also when it is installed from the wheel.
 
 Two contract tests keep the files honest, and unit tests check the README's images and call list are what `explain.py` draws for run 1 (regenerate the images with `thermostat-simulator diagram -o docs/theory-of-operation.svg` and `thermostat-simulator diagram --plan setpoint-sweep -o docs/setpoint-sweep.svg`):
 
