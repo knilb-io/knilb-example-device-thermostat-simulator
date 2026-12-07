@@ -224,9 +224,9 @@ The page at `/` never changes them: `?preview=` and `?setpoint=` only change wha
 
 ## Knilb set-up
 
-1. **Import the specification.** Import [`thermostat-bench-openapi.yaml`](src/thermostat_simulator/openapi/thermostat-bench-openapi.yaml) as an interface specification, or fetch it from the running simulator with `curl -s http://<host>:8000/openapi.yaml -o thermostat-bench-openapi.yaml`.
+1. **Import the specification.** `thermostat-simulator export -o knilb-files` writes the files Knilb needs: the OpenAPI file in `openapi/` and the four Arazzo files in `arazzo/`. It never overwrites a file. Import `openapi/thermostat-bench-openapi.yaml` as an interface specification.
 2. **Register the device.** Register a device at the simulator's address, `http://<host>:8000` (exact, no trailing slash), and add the Thermostat bench API to it.
-3. **Point the Arazzo files at your specification.** Take the files from [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), or from the running simulator at `http://<host>:8000/arazzo/<file>`. Each file's `sourceDescriptions[0].url` points at the OpenAPI file in this repository. Knilb needs the address of your own copy instead: on the specification's page, copy the **URL** line and paste it in as the `url`.
+3. **Point the Arazzo files at your specification.** In each of the four files in `arazzo/`, `sourceDescriptions[0].url` points at the exported OpenAPI file. Knilb needs the address of your own copy instead: on the specification's page, copy the **URL** line and paste it in as the `url`.
 4. **Create the plans.** For each file, go to **Plans**, choose **New Plan**, then *"From an Arazzo file"*, pick the file and save. Knilb makes one plan per file, each starting with the Setup clause *Thermostat is online and reset*. See Knilb's [Create a plan from an Arazzo file](https://docs.knilb.com/how-to/create-a-plan-from-an-arazzo-file/).
 5. **Deploy and run.** Create a deployment with one of the plans, cast the `thermostat` role onto the simulator device, and assign it to the machine that runs `knilb run` (see Knilb's [Run tests](https://docs.knilb.com/how-to/run-tests/)). For a series, run [`examples/run-series.sh`](examples/run-series.sh) on that machine. For each run, 1 to 40, it sets the run on the simulator, then calls `knilb run`:
 
@@ -303,7 +303,7 @@ Settings are read in this order, later sources overriding earlier ones: defaults
 | `THERMOSTAT_SIMULATOR_PORT` | `8000` | Bind port |
 | `THERMOSTAT_SIMULATOR_LOG_LEVEL` | `INFO` | Python log level |
 
-`serve --host`, `--port` and `--log-level` override them. Two other commands: `thermostat-simulator readings` prints the reading for every run, and `thermostat-simulator version` prints the version.
+`serve --host`, `--port` and `--log-level` override them. Other commands: `thermostat-simulator export` writes the OpenAPI and Arazzo files to a folder, `thermostat-simulator readings` prints the reading for every run, and `thermostat-simulator version` prints the version.
 
 ## Development
 

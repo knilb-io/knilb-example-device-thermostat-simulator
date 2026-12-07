@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import io
+from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi import FastAPI
 
+from tests.conftest import ROOT
 from thermostat_simulator import __version__
 from thermostat_simulator.cli import main
 
@@ -14,6 +16,46 @@ def test_version() -> None:
     out = io.StringIO()
     assert main(["version"], out=out) == 0
     assert out.getvalue().strip() == __version__
+
+
+def test_export_writes_the_packaged_files(tmp_path: Path) -> None:
+    out = io.StringIO()
+    target = tmp_path / "new" / "folder"
+    assert main(["export", "-o", str(target)], out=out) == 0
+    written = sorted(path for path in target.rglob("*") if path.is_file())
+    assert sorted(out.getvalue().splitlines()) == [str(path) for path in written]
+    package = ROOT / "src" / "thermostat_simulator"
+    packaged = [*package.glob("openapi/*.yaml"), *package.glob("arazzo/*.yaml")]
+    assert len(written) == 5
+    assert {p.relative_to(target): p.read_bytes() for p in written} == {
+        p.relative_to(package): p.read_bytes() for p in packaged
+    }
+
+
+def test_export_defaults_to_the_current_folder(tmp_path: Path) -> None:
+    assert main(["export"], out=io.StringIO()) == 0
+    assert (tmp_path / "openapi" / "thermostat-bench-openapi.yaml").is_file()
+
+
+def test_export_never_overwrites(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    edited = tmp_path / "arazzo" / "soak.arazzo.yaml"
+    edited.parent.mkdir()
+    edited.write_text("mine", encoding="utf-8")
+    assert main(["export", "-o", str(tmp_path)]) == 2
+    assert "soak.arazzo.yaml already exists; nothing written" in capsys.readouterr().err
+    assert edited.read_text(encoding="utf-8") == "mine"
+    assert not (tmp_path / "openapi").exists()
+
+
+def test_export_to_a_file_is_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    target = tmp_path / "file"
+    target.touch()
+    assert main(["export", "-o", str(target)]) == 2
+    assert capsys.readouterr().err.startswith("thermostat-simulator: ")
 
 
 def test_readings() -> None:
@@ -32,7 +74,6 @@ def test_readings_with_setpoints_and_a_read() -> None:
 
 
 def test_the_readme_image_is_generated() -> None:
-    from tests.conftest import ROOT
     from thermostat_simulator.page.explain import plan_named, plan_svg, svg
 
     image = ROOT / "docs" / "theory-of-operation.svg"
@@ -44,7 +85,6 @@ def test_the_readme_image_is_generated() -> None:
 
 
 def test_the_readme_call_list_is_run_one() -> None:
-    from tests.conftest import ROOT
     from thermostat_simulator.page.explain import sequence_text
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
@@ -75,8 +115,6 @@ def test_serve_bad_settings(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 def test_the_readme_table_is_the_readings() -> None:
-    from tests.conftest import ROOT
-
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     block = "run" + readme.split("```text\nrun", 1)[1].split("```", 1)[0]
     out = io.StringIO()

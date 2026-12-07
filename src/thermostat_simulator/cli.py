@@ -48,6 +48,20 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"log level (default {defaults.log_level}, or {PREFIX}LOG_LEVEL)",
     )
 
+    export = commands.add_parser(
+        "export",
+        help="write the OpenAPI and Arazzo files to a folder",
+        description="Write the files to import into Knilb: the OpenAPI file to "
+        "openapi/ and the four Arazzo files to arazzo/. Never overwrites a file.",
+    )
+    export.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=Path(),
+        help="folder to write to, made if missing (default: the current folder)",
+    )
+
     readings = commands.add_parser("readings", help="print the reading for every run")
     readings.add_argument(
         "--setpoint",
@@ -78,6 +92,8 @@ def main(
     if args.command == "version":
         print(__version__, file=out)
         return 0
+    if args.command == "export":
+        return _export(args, out)
     if args.command == "readings":
         return _readings(args, out)
     try:
@@ -114,6 +130,26 @@ def _serve(
         log_level=settings.log_level.lower(),
         workers=1,  # the run counter must be a singleton
     )
+    return 0
+
+
+def _export(args: argparse.Namespace, out: TextIO) -> int:
+    from thermostat_simulator.api import CONTRACT_NAME, contract_text
+    from thermostat_simulator.page import arazzo
+
+    texts = {args.output / "openapi" / CONTRACT_NAME: contract_text()}
+    texts |= {args.output / "arazzo" / name: arazzo.text(name) for name in arazzo.FILES}
+    try:
+        for path in texts:
+            if path.exists():
+                raise FileExistsError(f"{path} already exists; nothing written")
+        for path, text in texts.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+            print(path, file=out)
+    except OSError as exc:
+        print(f"thermostat-simulator: {exc}", file=sys.stderr)
+        return 2
     return 0
 
 
