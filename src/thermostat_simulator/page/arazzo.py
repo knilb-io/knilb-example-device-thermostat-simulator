@@ -119,7 +119,7 @@ def holds(condition: str, status: int, body: Any) -> bool:
 
 @functools.cache
 def contract() -> dict[str, Any]:
-    """The Thermostat API document, parsed once."""
+    """The Thermostat Simulator API document, parsed once."""
     document: dict[str, Any] = yaml.safe_load(
         files("thermostat_simulator")
         .joinpath("openapi", "thermostat.openapi.yaml")

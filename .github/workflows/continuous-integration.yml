@@ -3,7 +3,7 @@
 # workflow_run, so a release only ever happens for a main commit whose tests passed.
 #
 # pytest enforces the 95% branch-coverage gate and the contract tests: FastAPI's
-# generated OpenAPI must match the committed Thermostat API, every response
+# generated OpenAPI must match the committed Thermostat Simulator API, every response
 # must match its schemas, and the Arazzo files must name only its operations. The
 # last step installs the built wheel, serves it, and checks the served contract.
 # Nothing here talks to a Knilb server.

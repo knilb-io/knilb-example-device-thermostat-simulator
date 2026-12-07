@@ -1,4 +1,4 @@
-# The Thermostat API: the source of truth for what the simulator serves.
+# The Thermostat Simulator API: the source of truth for what the simulator serves.
 #
 # thermostat-simulator serves this file unchanged at /openapi.yaml, and the contract
 # test fails when the FastAPI routes would generate different paths or schemas.
@@ -6,7 +6,7 @@
 # explanation page (GET /) are not part of this API and are not listed here.
 openapi: 3.1.0
 info:
-  title: Thermostat API
+  title: Thermostat Simulator API
   version: 1.0.0
   description: >-
     A thermostat with two reads, a setpoint and a reset. Readings follow a fixed

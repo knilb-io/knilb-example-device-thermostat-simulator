@@ -1,4 +1,4 @@
-"""The Arazzo files fit the Thermostat API, and behave as described.
+"""The Arazzo files fit the Thermostat Simulator API, and behave as described.
 
 The structural checks follow what Knilb's public documentation says its Arazzo
 import accepts (https://docs.knilb.com/reference/arazzo-files/). The behaviour

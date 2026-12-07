@@ -166,5 +166,5 @@ def test_the_contract_is_served_as_committed(client: TestClient) -> None:
     assert response.headers["content-type"].startswith("application/yaml")
     assert response.text == contract_text()
     title = client.get("/openapi.json").json()["info"]["title"]
-    assert title == "Thermostat API"
+    assert title == "Thermostat Simulator API"
     assert client.get("/docs").status_code == 200

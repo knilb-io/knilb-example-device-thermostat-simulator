@@ -24,7 +24,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser = argparse.ArgumentParser(
         prog="thermostat-simulator",
-        description="A thermostat simulator serving the Thermostat API.",
+        description="A simulated thermostat that serves the Thermostat Simulator API.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
 

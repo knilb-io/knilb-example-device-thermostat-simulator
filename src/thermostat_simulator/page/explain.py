@@ -997,7 +997,7 @@ def _api(current: int) -> str:
     """The API section: the contract's operations, then the simulator's controls."""
     contract_ops = "".join(_operation(op) for op in _contract_operations())
     control_ops = "".join(_operation(op) for op in _control_operations(current))
-    return f"""<div class="tag"><b>Thermostat API</b>
+    return f"""<div class="tag"><b>Thermostat Simulator API</b>
 <span class="muted">in the YAML; the test plans call them</span></div>
 {contract_ops}
 <div class="tag"><b>Simulator controls</b>
@@ -1045,7 +1045,7 @@ def _how_it_works(view: View, base_url: str) -> str:
     )
     names = ", ".join(escape(p.case) for p in plans())
     taken = sum(len(readings(run, p.file)) for p in plans())
-    return f"""<p class="source">Thermostat API, from
+    return f"""<p class="source">Thermostat Simulator API, from
 <a href="/openapi.yaml">thermostat.openapi.yaml</a>.</p>
 <p>A stand-in for a thermostat. Four test plans are included ({names}). Every
 temperature it answers comes from one fixed equation.</p>

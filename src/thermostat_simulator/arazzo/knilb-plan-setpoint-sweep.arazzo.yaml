@@ -6,7 +6,7 @@
 # The further a setpoint is from the room's 21 °C, the further the reading falls
 # short of it, so the two ends read furthest from their setpoints.
 #
-# sourceDescriptions[0].url points at the Thermostat API in this
+# sourceDescriptions[0].url points at the Thermostat Simulator API in this
 # repository. Before importing the file into Knilb, replace it with the address
 # of your own copy of that specification in Knilb (see the README).
 arazzo: 1.0.1

@@ -6,7 +6,7 @@
 # clause changes the setpoint, so the reading creeps up from clause to clause as
 # the thermostat holds it.
 #
-# sourceDescriptions[0].url points at the Thermostat API in this
+# sourceDescriptions[0].url points at the Thermostat Simulator API in this
 # repository. Before importing the file into Knilb, replace it with the address
 # of your own copy of that specification in Knilb (see the README).
 arazzo: 1.0.1

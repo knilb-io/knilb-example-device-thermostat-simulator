@@ -1,4 +1,4 @@
-"""The FastAPI application: the Thermostat API, plus the simulator's controls.
+"""The FastAPI application: the Thermostat Simulator API, plus the simulator's controls.
 
 The contract is the committed ``thermostat.openapi.yaml``. The service serves
 it unchanged at ``/openapi.yaml`` (and as JSON at ``/openapi.json``, which ``/docs``
@@ -6,7 +6,7 @@ reads), and the contract test fails if the routes and models below would generat
 anything different.
 
 The simulator's controls, ``GET /simulator`` and ``PUT /simulator``, are not
-part of the Thermostat API. They are left out of the contract on purpose: a
+part of the Thermostat Simulator API. They are left out of the contract on purpose: a
 test plan reads the thermostat, and the run script sets the run before each run
 of the deployment. The page at ``/`` explains the whole arrangement for the
 current run, and ``/arazzo/<file>`` serves the four Arazzo files it draws from.
@@ -44,7 +44,7 @@ PREVIEW_ERROR = (
 
 
 def contract_text() -> str:
-    """Return the Thermostat API document, exactly as committed."""
+    """Return the Thermostat Simulator API document, exactly as committed."""
     return (
         files("thermostat_simulator")
         .joinpath("openapi", CONTRACT_NAME)
@@ -53,7 +53,7 @@ def contract_text() -> str:
 
 
 def load_contract() -> dict[str, Any]:
-    """Return the Thermostat API document, parsed."""
+    """Return the Thermostat Simulator API document, parsed."""
     document: dict[str, Any] = yaml.safe_load(contract_text())
     return document
 
