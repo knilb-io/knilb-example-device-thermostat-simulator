@@ -1,6 +1,20 @@
 # CHANGELOG
 
 
+## v0.7.0 (2026-12-07)
+
+### Features
+
+- Give the OpenAPI and Arazzo files clearer names
+  ([`e23bf60`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/e23bf6017c0aa5d725a9936de95a5f93694cc696))
+
+### Breaking Changes
+
+- The files, plans and API are renamed. thermostat-bench-openapi.yaml is thermostat.openapi.yaml,
+  and the Thermostat bench API is the Thermostat API. The Arazzo files start with knilb-plan-. The
+  daily check is the temperature check, and the soak is the temperature soak.
+
+
 ## v0.6.0 (2026-12-07)
 
 ### Features
