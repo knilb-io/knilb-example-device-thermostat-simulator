@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="530" viewBox="0 0 900 530" role="img" aria-label="How a run of the thermostat simulator works, run 1">
 <rect width="900" height="530" fill="#ffffff"/>
-<text x="30" y="34" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#1a1a1a" text-anchor="start">How a run works: run 1 of 40</text>
+<text x="30" y="34" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#1a1a1a" text-anchor="start">How a run works: run 1 of 25</text>
 <text x="30" y="56" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f5e5a" text-anchor="start">A deployment runs one plan. Before each of its runs, the run script sets the run number here, so run n always reads the same values.</text>
 <rect x="175" y="72" width="550" height="52" rx="6" fill="#fdf3dc" stroke="#8a5a00" stroke-width="1" stroke-dasharray="5 3"/>
 <text x="450" y="93" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="middle">Arazzo file: the deployment&#x27;s plan</text>
@@ -34,5 +34,5 @@
 <text x="122" y="428" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a" text-anchor="start">5. Run 1&#x27;s result</text>
 <text x="122" y="442" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">pass or fail</text>
 <line x1="450" y1="450" x2="110" y2="450" stroke="#1a1a1a" stroke-width="1.5"/><path d="M118 445 L110 450 L118 455" fill="none" stroke="#1a1a1a" stroke-width="1.5"/>
-<text x="25" y="500" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a" text-anchor="start">Then the next run, up to run 40: one plan, 40 runs, 40 results.</text>
+<text x="25" y="500" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a" text-anchor="start">Then the next run, up to run 25: one plan, 25 runs, 25 results.</text>
 </svg>

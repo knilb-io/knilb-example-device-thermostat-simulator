@@ -66,7 +66,7 @@ def test_readings() -> None:
     assert main(["readings"], out=out) == 0
     lines = out.getvalue().splitlines()
     assert lines[:2] == ["run\t21", "1\t21.2"]
-    assert len(lines) == 41
+    assert len(lines) == 26
 
 
 def test_readings_with_setpoints_and_a_count() -> None:

@@ -1079,7 +1079,7 @@ thermostat's arrows (<code>?setpoint=</code>) only change what the page shows.</
 <ul>
 <li><b>Setpoint error</b>: the reading falls short of the setpoint, back towards
 the room's {DEFAULT_SETPOINT:g} °C, by 0.06 °C times the square of the distance.</li>
-<li><b>Drift</b>: the room warms about 1.2 °C over the {RUNS} runs, with a small
+<li><b>Drift</b>: the room warms about 1 °C over the {RUNS} runs, with a small
 wobble.</li>
 <li><b>Creep</b>: the reading rises a little as the count goes up, by 0.6 °C at
 most. The count is how many times the temperature has been read at this setpoint; a

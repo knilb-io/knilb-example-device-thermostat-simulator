@@ -42,23 +42,23 @@ To put the simulator on another machine, such as a Raspberry Pi, install it and 
 
 In Knilb a deployment runs one plan, and each Arazzo file here is one plan. A run is one `knilb run` of the deployment. Three parties take part, and each has one job:
 
-- **The run script** is yours, outside the simulator: a shell script, a CI job or a cron entry. [`examples/run-series.sh`](examples/run-series.sh) is one to start from. Before each `knilb run`, it tells the simulator which run this is, 1 to 40, with `PUT /simulator {"run": n}`. It is the only caller of the simulator's controls.
+- **The run script** is yours, outside the simulator: a shell script, a CI job or a cron entry. [`examples/run-series.sh`](examples/run-series.sh) is one to start from. Before each `knilb run`, it tells the simulator which run this is, 1 to 25, with `PUT /simulator {"run": n}`. It is the only caller of the simulator's controls.
 - **The test runner**, `knilb run` on the machine the deployment is assigned to, makes the calls the plan's [Arazzo file](src/thermostat_simulator/arazzo/) lists, in file order, and checks each answer against the step's success criteria. It knows nothing of the run number and never calls the controls, so the plan would run unchanged against real hardware.
 - **The simulator** answers each call. Every temperature comes from one equation of three numbers, so run n of a plan reads the same values every time the series is repeated.
 
-Forty runs of one plan give that plan forty results, a history to chart. To give each of the four plans its own history, repeat the series with the deployment on each plan in turn; the run number means the same thing for every plan.
+Twenty-five runs of one plan give that plan 25 results, a history to chart. Repeat the series to add 25 more: they read the same values again, from run 1. To give each of the four plans its own history, repeat the series with the deployment on each plan in turn; the run number means the same thing for every plan.
 
 ```text
 temperature = setpoint + setpoint error + drift(run) + creep(count)
 ```
 
-- **The run**, 1 to 40, set by the run script. Over the runs the room drifts slowly warmer, with a small wobble, levelling off about 1.2 °C up.
+- **The run**, 1 to 25, set by the run script. Over the runs the room drifts about 1 °C warmer, more slowly towards the end, with a small wobble.
 - **The setpoint.** The further it is from the room's 21 °C, the further the reading falls short of it: 0.06 °C times the square of the distance. In a sweep, the two ends read furthest from their setpoints.
 - **The count**: how many times the temperature has been read at this setpoint. The reading creeps up with the count, levelling off about 0.6 °C up, so a hold or a soak moves from clause to clause. Changing the setpoint to a new value puts the count back to 0, so every clause of a sweep reads at count 1.
 
 **Every case resets first.** Each Arazzo file's Setup clause checks `GET /status`, which changes nothing, then calls `POST /reset`, which puts the setpoint back to 21 °C and the count to 0. So a reading never depends on what ran before it. If you write your own plans against the simulator, start each case the same way.
 
-- Setting the run also puts the setpoint back to 21 °C and the count to 0. A run outside 1 to 40 is refused with HTTP 422, so the simulator never makes up a reading.
+- Setting the run also puts the setpoint back to 21 °C and the count to 0. A run outside 1 to 25 is refused with HTTP 422, so the simulator never makes up a reading.
 - The simulator starts at run 1, and a restart goes back to it. A plan run by hand, with no run script, reads run 1 every time.
 
 Each plan's calls come only from its Arazzo file. Here is run 1 of the setpoint sweep, drawn from the packaged file itself: each frame is a clause, the nine sequence clauses folded into one, then the run's readings:
@@ -170,21 +170,6 @@ run  21    17    25
 23   22.1  19.1  25.2
 24   22.0  19.0  25.1
 25   21.9  18.9  25.0
-26   22.1  19.0  25.1
-27   22.2  19.1  25.2
-28   22.0  19.0  25.1
-29   22.0  19.0  25.0
-30   22.2  19.1  25.2
-31   22.2  19.1  25.2
-32   22.0  19.0  25.1
-33   22.1  19.0  25.1
-34   22.2  19.2  25.3
-35   22.2  19.1  25.2
-36   22.0  19.0  25.1
-37   22.2  19.1  25.2
-38   22.3  19.2  25.3
-39   22.1  19.1  25.2
-40   22.0  19.0  25.1
 ```
 
 Every plan passes on every run. The equation is in [`readings.py`](src/thermostat_simulator/readings.py); change its constants to make a different history.
@@ -210,7 +195,7 @@ The simulator keeps three values in memory, in its one process, and writes nothi
 
 | Value | Starts at | Changed by | Goes back when |
 |---|---|---|---|
-| Run | 1 | `PUT /simulator`, from 1 to 40: the length of the series the page's charts draw. Any other run gets a 422 | The simulator restarts |
+| Run | 1 | `PUT /simulator`, from 1 to 25: the length of the series the page's charts draw. Any other run gets a 422 | The simulator restarts |
 | Setpoint | 21 °C | `POST /setpoint` | `POST /reset` or `PUT /simulator` |
 | Count | 0 | Each `GET /temperature` adds 1 | The setpoint changes to a new value, `POST /reset` or `PUT /simulator` |
 
@@ -219,7 +204,7 @@ The page at `/` never changes them: `?preview=` and `?setpoint=` only change wha
 | Request | Does |
 |---|---|
 | `GET /simulator` | Shows the state: `{"run": 3, "setpoint": 21.0, "count": 2}`, where `count` is how many times the temperature has been read at the current setpoint |
-| `PUT /simulator` with `{"run": 3}` | Goes to the start of that run, with the setpoint back to 21 °C and the count to 0, and returns the state. 422 unless the body is only `run`, a whole number from 1 to 40 |
+| `PUT /simulator` with `{"run": 3}` | Goes to the start of that run, with the setpoint back to 21 °C and the count to 0, and returns the state. 422 unless the body is only `run`, a whole number from 1 to 25 |
 | `GET /` | The theory of operation page for the current run. `?preview=<n>` shows another run's charts and readings and `?setpoint=<celsius>` the thermostat at another setpoint, neither changing the simulator; `?plan=<name>` opens that plan's tab instead of How it works |
 | `GET /theory-of-operation.svg` | The page's image on its own; `?run=<n>` draws another run |
 | `GET /arazzo/<file>` | One of the four Arazzo files, as packaged |
@@ -230,13 +215,15 @@ The page at `/` never changes them: `?preview=` and `?setpoint=` only change wha
 2. **Register the device.** Register a device at the simulator's address, `http://<host>:8000` (exact, no trailing slash), and add the Thermostat Simulator API to it.
 3. **Point the Arazzo files at your specification.** In each of the four files in `arazzo/`, `sourceDescriptions[0].url` points at the exported OpenAPI file. Knilb needs the address of your own copy instead: on the specification's page, copy the **URL** line and paste it in as the `url`.
 4. **Create the plans.** For each file, go to **Plans**, choose **New Plan**, then *"From an Arazzo file"*, pick the file and save. Knilb makes one plan per file, each starting with the Setup clause *Thermostat is online and reset*. See Knilb's [Create a plan from an Arazzo file](https://docs.knilb.com/how-to/create-a-plan-from-an-arazzo-file/).
-5. **Deploy and run.** Create a deployment with one of the plans, cast the `thermostat` role onto the simulator device, and assign it to the machine that runs `knilb run` (see Knilb's [Run tests](https://docs.knilb.com/how-to/run-tests/)). For a series, run [`examples/run-series.sh`](examples/run-series.sh) on that machine. For each run, 1 to 40, it sets the run on the simulator, then calls `knilb run`:
+5. **Deploy and run.** Create a deployment with one of the plans, cast the `thermostat` role onto the simulator device, and assign it to the machine that runs `knilb run` (see Knilb's [Run tests](https://docs.knilb.com/how-to/run-tests/)). For a series, sign in with `knilb auth login` on that machine, then run [`examples/run-series.sh`](examples/run-series.sh) there. For each run, 1 to 25, it sets the run on the simulator, then calls `knilb run`:
 
    ```bash
    examples/run-series.sh http://<host>:8000
    ```
 
-   For another plan's series, change the deployment's plan and run the script again.
+   The script shows the deployment's plan and how long the series takes, and asks before it starts. It waits 5 minutes between runs, about 2 hours in all, to stay within the rate limits of the Knilb API. Five minutes is enough for the longest plan, the setpoint sweep. `--fast` leaves the waits out: if the series then reaches the rate limits, some runs may be missing from your results.
+
+   For another plan's series, change the deployment's plan and run the script again. To run part of a series, add the first and last run: `examples/run-series.sh http://<host>:8000 1 3`.
 
 The four plans:
 
@@ -290,7 +277,7 @@ The OpenAPI and Arazzo files are inside the package because the simulator serves
 Two contract tests keep the files honest, and unit tests check the README's images and call list are what `explain.py` draws for run 1 (`make docs` regenerates them):
 
 - [`test_openapi_contract.py`](tests/contract/test_openapi_contract.py) generates the OpenAPI document from the FastAPI routes and models and fails on any difference from the YAML's paths and schemas, then checks every response the simulator gives against the YAML's schemas. To change the API, change the YAML and the code together.
-- [`test_arazzo.py`](tests/contract/test_arazzo.py) checks that the Arazzo files name only operations in the YAML and keep to what Knilb's [Arazzo import accepts](https://docs.knilb.com/reference/arazzo-files/), then plays every plan against the simulator over all 40 runs: every plan passes on every run, a reading never depends on what ran before it, the sweep reads furthest from its setpoints at the ends, the hold and the soak creep up from clause to clause, and the theory of operation page plays the same calls and readings as the files.
+- [`test_arazzo.py`](tests/contract/test_arazzo.py) checks that the Arazzo files name only operations in the YAML and keep to what Knilb's [Arazzo import accepts](https://docs.knilb.com/reference/arazzo-files/), then plays every plan against the simulator over all 25 runs: every plan passes on every run, a reading never depends on what ran before it, the sweep reads furthest from its setpoints at the ends, the hold and the soak creep up from clause to clause, and the theory of operation page plays the same calls and readings as the files.
 
 CI (`.github/workflows/continuous-integration.yml`) runs the checks on every pull request and on `main`, builds the wheel, installs it in a clean environment, serves it and checks the served YAML matches the committed one. Versions and GitHub Releases come from [python-semantic-release](https://python-semantic-release.readthedocs.io/) on `main`, driven by Conventional Commits: `feat:` bumps the minor version, `fix:` the patch. The release workflow chains off a green `main` run, tags the version, writes `CHANGELOG.md` and attaches the wheel and sdist to the GitHub Release. The version lives only in `pyproject.toml`.
 

@@ -90,7 +90,7 @@ def test_the_page_shows_the_current_run(client: TestClient) -> None:
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
     assert "<svg" in response.text
-    assert "Simulator on run <b>4</b> of 40" in response.text
+    assert "Simulator on run <b>4</b> of 25" in response.text
 
 
 def test_the_page_previews_another_run(client: TestClient) -> None:

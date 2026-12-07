@@ -4,7 +4,7 @@ A reading depends on three things, and nothing else:
 
 - **The run**, 1 to :data:`RUNS`, which the run script sets with
   ``PUT /simulator`` before each run of the deployment. Over the runs the
-  room drifts slowly warmer, with a small wobble, levelling off about 1.2 °C up.
+  room drifts about 1 °C warmer, more slowly towards the end, with a small wobble.
 - **The setpoint.** The further it is from the room's 21 °C, the further the
   reading falls short of it, so in a sweep the ends read furthest from their
   setpoints.
@@ -25,11 +25,11 @@ import math
 DEFAULT_SETPOINT = 21.0
 """Setpoint in °C after a reset; also the room's own temperature."""
 
-RUNS = 40
+RUNS = 25
 """The number of runs the simulator has readings for."""
 
 DRIFT = 1.2
-"""How far the room drifts over the runs, in °C."""
+"""Where the room's drift would level off, in °C. Run 25 is most of the way there."""
 
 DRIFT_RUNS = 12.0
 """How many runs the drift takes to cover about two thirds of :data:`DRIFT`."""
