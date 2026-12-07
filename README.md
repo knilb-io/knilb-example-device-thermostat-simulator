@@ -70,7 +70,7 @@ Each plan's calls come only from its Arazzo file. Here is run 1 of the setpoint 
 | [`setpoint-hold.arazzo.yaml`](src/thermostat_simulator/arazzo/setpoint-hold.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then five sequence clauses: `POST /setpoint` 23 °C, then `GET /temperature` within 2.5 °C of it |
 | [`soak.arazzo.yaml`](src/thermostat_simulator/arazzo/soak.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then six sequence clauses of `GET /temperature`, 20 to 24 °C |
 
-The page at `/` opens on a thermostat showing the room temperature and setpoint; its arrows step the setpoint to show what the room would read there, without changing the simulator. The first tab, How it works, links the OpenAPI file and shows the API's routes and the simulator's own controls with curl calls to try, the equation worked through for the run, and every plan's chart, with the run shown in blue and the other runs in gray behind it. Buttons above the charts step to the run before or after, again without changing the simulator, and keep the page at the charts. Then one tab per plan, with the same buttons: its calls, its chart and a table of every step, with the file's success criteria, the answer and the result. `thermostat-simulator diagram --run <n> [--plan <name>] -o file.svg` writes the same images for any run.
+The page at `/` opens on a thermostat showing the room temperature and setpoint; its arrows step the setpoint to show what the room would read there, without changing the simulator. The first tab, How it works, links the OpenAPI file and shows the API's routes and the simulator's own controls with curl calls to try, the equation worked through for the run, and every plan's chart, with the run shown in blue and the other runs in gray behind it. Buttons above the charts step to the run before or after, again without changing the simulator, and keep the page at the charts. Then one tab per plan, with the same buttons: its calls, its chart and a table of every step, with the file's success criteria, the answer and the result. `/theory-of-operation.svg?run=<n>` is the image above for any run.
 
 <details>
 <summary>Every call in run 1, with the simulator's setpoint and read count after it</summary>
@@ -303,13 +303,14 @@ Settings are read in this order, later sources overriding earlier ones: defaults
 | `THERMOSTAT_SIMULATOR_PORT` | `8000` | Bind port |
 | `THERMOSTAT_SIMULATOR_LOG_LEVEL` | `INFO` | Python log level |
 
-`serve --host`, `--port` and `--log-level` override them. Other commands: `thermostat-simulator contract` writes the YAML the service serves, `thermostat-simulator readings` prints the reading for every run, `thermostat-simulator diagram` writes the theory of operation images, and `thermostat-simulator version` prints the version.
+`serve --host`, `--port` and `--log-level` override them. Two other commands: `thermostat-simulator readings` prints the reading for every run, and `thermostat-simulator version` prints the version.
 
 ## Development
 
 ```bash
 pipenv install --dev     # creates .venv and Pipfile.lock
 make check               # ruff, mypy --strict, pytest with 95% branch coverage
+make docs                # redraw the README's images and call list
 make wheel               # build dist/thermostat_simulator-<version>-py3-none-any.whl
 ```
 
@@ -327,13 +328,13 @@ src/thermostat_simulator/
   page/            the theory of operation page and images, drawn from arazzo/
 examples/          a run script to start from
 deploy/            the systemd unit
-docs/              the README's images
+docs/              the README's images, and the script that draws them
 tests/             unit/ and contract/
 ```
 
 The OpenAPI and Arazzo files are inside the package because the simulator serves them and draws its page from them, also when it is installed from the wheel.
 
-Two contract tests keep the files honest, and unit tests check the README's images and call list are what `explain.py` draws for run 1 (regenerate the images with `thermostat-simulator diagram -o docs/theory-of-operation.svg` and `thermostat-simulator diagram --plan setpoint-sweep -o docs/setpoint-sweep.svg`):
+Two contract tests keep the files honest, and unit tests check the README's images and call list are what `explain.py` draws for run 1 (`make docs` regenerates them):
 
 - [`test_openapi_contract.py`](tests/contract/test_openapi_contract.py) generates the OpenAPI document from the FastAPI routes and models and fails on any difference from the YAML's paths and schemas, then checks every response the simulator gives against the YAML's schemas. To change the API, change the YAML and the code together.
 - [`test_arazzo.py`](tests/contract/test_arazzo.py) checks that the Arazzo files name only operations in the YAML and keep to what Knilb's [Arazzo import accepts](https://docs.knilb.com/reference/arazzo-files/), then plays every plan against the simulator over all 40 runs: every plan passes on every run, a reading never depends on what ran before it, the sweep reads furthest from its setpoints at the ends, the hold and the soak creep up from clause to clause, and the theory of operation page plays the same calls and readings as the files.

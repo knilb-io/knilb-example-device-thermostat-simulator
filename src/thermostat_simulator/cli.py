@@ -11,7 +11,6 @@ from typing import Any, TextIO
 
 from thermostat_simulator import __version__
 from thermostat_simulator.config import PREFIX, Settings, load_settings
-from thermostat_simulator.page.arazzo import FILES
 from thermostat_simulator.readings import DEFAULT_SETPOINT, RUNS, reading
 
 Runner = Callable[..., Any]
@@ -49,11 +48,6 @@ def build_parser() -> argparse.ArgumentParser:
         help=f"log level (default {defaults.log_level}, or {PREFIX}LOG_LEVEL)",
     )
 
-    contract = commands.add_parser(
-        "contract", help="write the OpenAPI document this serves"
-    )
-    contract.add_argument("-o", "--output", type=Path, help="file to write (stdout)")
-
     readings = commands.add_parser("readings", help="print the reading for every run")
     readings.add_argument(
         "--setpoint",
@@ -67,19 +61,6 @@ def build_parser() -> argparse.ArgumentParser:
         default=1,
         help="which read at the setpoint, from 1 (default 1)",
     )
-
-    diagram = commands.add_parser(
-        "diagram", help="write the theory of operation image (SVG)"
-    )
-    diagram.add_argument(
-        "--run", type=int, default=1, help=f"the run to draw, 1 to {RUNS} (default 1)"
-    )
-    diagram.add_argument(
-        "--plan",
-        choices=[name.removesuffix(".arazzo.yaml") for name in FILES],
-        help="draw this plan's calls and chart instead of how a run works",
-    )
-    diagram.add_argument("-o", "--output", type=Path, help="file to write (stdout)")
 
     commands.add_parser("version", help="print the package version")
     return parser
@@ -97,12 +78,8 @@ def main(
     if args.command == "version":
         print(__version__, file=out)
         return 0
-    if args.command == "contract":
-        return _contract(args, out)
     if args.command == "readings":
         return _readings(args, out)
-    if args.command == "diagram":
-        return _diagram(args, out)
     try:
         settings = load_settings(args.env_file)
     except (FileNotFoundError, ValueError) as exc:
@@ -140,38 +117,10 @@ def _serve(
     return 0
 
 
-def _contract(args: argparse.Namespace, out: TextIO) -> int:
-    from thermostat_simulator.api import contract_text
-
-    if args.output is None:
-        out.write(contract_text())
-    else:
-        args.output.write_text(contract_text(), encoding="utf-8")
-    return 0
-
-
 def _readings(args: argparse.Namespace, out: TextIO) -> int:
     setpoints: list[float] = args.setpoint or [DEFAULT_SETPOINT]
     print("run\t" + "\t".join(f"{s:g}" for s in setpoints), file=out)
     for run in range(1, RUNS + 1):
         cells = (f"{reading(run, s, args.read):.1f}" for s in setpoints)
         print(f"{run}\t" + "\t".join(cells), file=out)
-    return 0
-
-
-def _diagram(args: argparse.Namespace, out: TextIO) -> int:
-    from thermostat_simulator.page.explain import plan_named, plan_svg, svg
-
-    if not 1 <= args.run <= RUNS:
-        print(f"thermostat-simulator: --run must be 1 to {RUNS}", file=sys.stderr)
-        return 2
-    image = (
-        svg(args.run)
-        if args.plan is None
-        else plan_svg(args.run, plan_named(args.plan))
-    )
-    if args.output is None:
-        out.write(image)
-    else:
-        args.output.write_text(image, encoding="utf-8")
     return 0

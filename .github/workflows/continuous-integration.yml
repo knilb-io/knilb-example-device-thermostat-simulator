@@ -53,8 +53,8 @@ jobs:
 
       - name: Lint with ruff
         run: |
-          pipenv run ruff check src/ tests/
-          pipenv run ruff format --check src/ tests/
+          pipenv run ruff check src/ tests/ docs/
+          pipenv run ruff format --check src/ tests/ docs/
 
       - name: Type-check with mypy
         run: pipenv run mypy
