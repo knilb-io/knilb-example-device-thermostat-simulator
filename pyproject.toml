@@ -29,7 +29,7 @@ dependencies = [
 ]
 
 [project.scripts]
-thermostat-sim = "thermostat_simulator.cli:main"
+thermostat-simulator = "thermostat_simulator.cli:main"
 
 [project.urls]
 Repository = "https://github.com/knilb-io/knilb-example-device-thermostat-simulator"

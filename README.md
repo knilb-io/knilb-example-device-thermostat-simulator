@@ -6,7 +6,7 @@ This is demonstration code for the [Knilb](https://www.knilb.com) test platform:
 
 The repository holds four things:
 
-- **The simulator**, `thermostat-sim`, a small FastAPI service.
+- **The simulator**, `thermostat-simulator`, a small FastAPI service.
 - **The Thermostat bench API**, [`thermostat-bench-openapi.yaml`](src/thermostat_simulator/thermostat-bench-openapi.yaml) (OpenAPI 3.1): two reads, a setpoint and a reset. This file is the source of truth. The simulator serves it unchanged, and a test fails if the simulator's routes would describe anything different.
 - **Four Arazzo files** in [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), each one a Knilb test plan: a daily check, a setpoint sweep, a setpoint hold and a soak. They ship with the simulator, which serves them at `/arazzo/<file>` and draws its explanation page from them.
 - **This README.**
@@ -20,7 +20,7 @@ The simulator runs on macOS, Linux or a Raspberry Pi. Python 3.11 or newer.
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install thermostat_simulator-<version>-py3-none-any.whl      # or: pip install .
-.venv/bin/thermostat-sim serve
+.venv/bin/thermostat-simulator serve
 ```
 
 Then, in another terminal:
@@ -70,7 +70,7 @@ Each plan's calls come only from its Arazzo file. Here is run 1 of the setpoint 
 | [`setpoint-hold.arazzo.yaml`](src/thermostat_simulator/arazzo/setpoint-hold.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then five sequence clauses: `POST /setpoint` 23 °C, then `GET /temperature` within 2.5 °C of it |
 | [`soak.arazzo.yaml`](src/thermostat_simulator/arazzo/soak.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then six sequence clauses of `GET /temperature`, 20 to 24 °C |
 
-The page at `/` opens on a thermostat showing the room temperature and setpoint; its arrows step the setpoint to show what the room would read there, without changing the simulator. The first tab, How it works, links the OpenAPI file and shows the API's routes and the simulator's own controls with curl calls to try, the equation worked through for the run, and every plan's chart, with the run shown in blue and the other runs in gray behind it. Buttons above the charts step to the run before or after, again without changing the simulator, and keep the page at the charts. Then one tab per plan, with the same buttons: its calls, its chart and a table of every step, with the file's success criteria, the answer and the result. `thermostat-sim diagram --run <n> [--plan <name>] -o file.svg` writes the same images for any run.
+The page at `/` opens on a thermostat showing the room temperature and setpoint; its arrows step the setpoint to show what the room would read there, without changing the simulator. The first tab, How it works, links the OpenAPI file and shows the API's routes and the simulator's own controls with curl calls to try, the equation worked through for the run, and every plan's chart, with the run shown in blue and the other runs in gray behind it. Buttons above the charts step to the run before or after, again without changing the simulator, and keep the page at the charts. Then one tab per plan, with the same buttons: its calls, its chart and a table of every step, with the file's success criteria, the answer and the result. `thermostat-simulator diagram --run <n> [--plan <name>] -o file.svg` writes the same images for any run.
 
 <details>
 <summary>Every call in run 1, with the simulator's setpoint and read count after it</summary>
@@ -139,7 +139,7 @@ On run 1, the plans read:
 | Setpoint hold, 23 °C | 23.0, 23.2, 23.3, 23.4, 23.4 |
 | Soak, 21 °C | 21.2, 21.4, 21.5, 21.6, 21.7, 21.7 |
 
-`thermostat-sim script` prints any column of the script, with `--setpoint` (repeatable) and `--read`. The first read at 21 °C, as the daily check reads it, and at the sweep's two ends:
+`thermostat-simulator script` prints any column of the script, with `--setpoint` (repeatable) and `--read`. The first read at 21 °C, as the daily check reads it, and at the sweep's two ends:
 
 ```text
 run  21    17    25
@@ -257,27 +257,27 @@ Any machine on the bench LAN will do. On a Raspberry Pi, a systemd service start
 
    ```bash
    sudo apt update && sudo apt install -y python3-venv gh
-   mkdir -p ~/thermostat-sim && cd ~/thermostat-sim
+   mkdir -p ~/thermostat-simulator && cd ~/thermostat-simulator
    gh release download -R knilb-io/knilb-example-device-thermostat-simulator -p '*.whl'
    python3 -m venv .venv
    .venv/bin/pip install ./thermostat_simulator-*-py3-none-any.whl
    ```
 
    Without `gh`, download the wheel in a browser and copy it over with `scp`.
-3. Install the service. With the repository, copy [`deploy/thermostat-sim@.service`](deploy/thermostat-sim@.service) to `/etc/systemd/system/`. Without it, create the same file on the Pi:
+3. Install the service. With the repository, copy [`deploy/thermostat-simulator@.service`](deploy/thermostat-simulator@.service) to `/etc/systemd/system/`. Without it, create the same file on the Pi:
 
    ```bash
-   sudo tee /etc/systemd/system/thermostat-sim@.service >/dev/null <<'EOF'
+   sudo tee /etc/systemd/system/thermostat-simulator@.service >/dev/null <<'EOF'
    [Unit]
-   Description=thermostat-sim: a thermostat simulator with scripted readings
+   Description=thermostat-simulator: a thermostat simulator with scripted readings
    Wants=network-online.target
    After=network-online.target
 
    [Service]
    Type=simple
    User=%i
-   WorkingDirectory=/home/%i/thermostat-sim
-   ExecStart=/home/%i/thermostat-sim/.venv/bin/thermostat-sim serve
+   WorkingDirectory=/home/%i/thermostat-simulator
+   ExecStart=/home/%i/thermostat-simulator/.venv/bin/thermostat-simulator serve
    Restart=on-failure
    RestartSec=5
    NoNewPrivileges=true
@@ -290,11 +290,11 @@ Any machine on the bench LAN will do. On a Raspberry Pi, a systemd service start
 4. Enable it and check it answers:
 
    ```bash
-   sudo systemctl enable --now thermostat-sim@$USER
+   sudo systemctl enable --now thermostat-simulator@$USER
    curl -s localhost:8000/simulator
    ```
 
-   Logs: `journalctl -u thermostat-sim@$USER -f`. A restart of the service goes back to run 1.
+   Logs: `journalctl -u thermostat-simulator@$USER -f`. A restart of the service goes back to run 1.
 
 ## Configuration
 
@@ -302,11 +302,11 @@ Settings are read in this order, later sources overriding earlier ones: defaults
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `THERMOSTAT_SIM_HOST` | `0.0.0.0` | Bind address |
-| `THERMOSTAT_SIM_PORT` | `8000` | Bind port |
-| `THERMOSTAT_SIM_LOG_LEVEL` | `INFO` | Python log level |
+| `THERMOSTAT_SIMULATOR_HOST` | `0.0.0.0` | Bind address |
+| `THERMOSTAT_SIMULATOR_PORT` | `8000` | Bind port |
+| `THERMOSTAT_SIMULATOR_LOG_LEVEL` | `INFO` | Python log level |
 
-`serve --host`, `--port` and `--log-level` override them. Other commands: `thermostat-sim contract` writes the YAML the service serves, `thermostat-sim script` prints the reading script, `thermostat-sim diagram` writes the theory of operation images, and `thermostat-sim version` prints the version.
+`serve --host`, `--port` and `--log-level` override them. Other commands: `thermostat-simulator contract` writes the YAML the service serves, `thermostat-simulator script` prints the reading script, `thermostat-simulator diagram` writes the theory of operation images, and `thermostat-simulator version` prints the version.
 
 ## Development
 
@@ -318,7 +318,7 @@ make wheel               # build dist/thermostat_simulator-<version>-py3-none-an
 
 Layout: `src/thermostat_simulator/` (`script.py` the reading script, `thermostat.py` the run, the case and the setpoint, `api.py` the FastAPI app and its models, `explain.py` the theory of operation page and image, `config.py`, `arazzo.py` reads the Arazzo files, `cli.py`, the YAML, and `arazzo/` the four plans), `docs/` (the README's images), `tests/` (`unit/`, `contract/`), `deploy/` (the systemd unit).
 
-Two contract tests keep the files honest, and unit tests check the README's images and call list are what `explain.py` draws for run 1 (regenerate the images with `thermostat-sim diagram -o docs/theory-of-operation.svg` and `thermostat-sim diagram --plan setpoint-sweep -o docs/setpoint-sweep.svg`):
+Two contract tests keep the files honest, and unit tests check the README's images and call list are what `explain.py` draws for run 1 (regenerate the images with `thermostat-simulator diagram -o docs/theory-of-operation.svg` and `thermostat-simulator diagram --plan setpoint-sweep -o docs/setpoint-sweep.svg`):
 
 - [`test_openapi_contract.py`](tests/contract/test_openapi_contract.py) generates the OpenAPI document from the FastAPI routes and models and fails on any difference from the YAML's paths and schemas, then checks every response the simulator gives against the YAML's schemas. To change the API, change the YAML and the code together.
 - [`test_arazzo.py`](tests/contract/test_arazzo.py) checks that the Arazzo files name only operations in the YAML and keep to what Knilb's [Arazzo import accepts](https://docs.knilb.com/reference/arazzo-files/), then plays every plan against the simulator over the whole script: every plan passes on every run, a reading never depends on what ran before it, the sweep reads furthest from its setpoints at the ends, the hold and the soak creep up from clause to clause, and the theory of operation page plays the same calls and readings as the files.

@@ -1,4 +1,4 @@
-"""Command-line entry point: ``thermostat-sim``."""
+"""Command-line entry point: ``thermostat-simulator``."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--env-file", type=Path, help="read settings from this .env file as well"
     )
     parser = argparse.ArgumentParser(
-        prog="thermostat-sim",
+        prog="thermostat-simulator",
         description="A thermostat simulator serving the Thermostat bench API.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
@@ -91,7 +91,7 @@ def main(
     try:
         settings = load_settings(args.env_file)
     except (FileNotFoundError, ValueError) as exc:
-        print(f"thermostat-sim: {exc}", file=sys.stderr)
+        print(f"thermostat-simulator: {exc}", file=sys.stderr)
         return 2
     return _serve(args, settings, run_server)
 
@@ -148,7 +148,7 @@ def _diagram(args: argparse.Namespace, out: TextIO) -> int:
     from thermostat_simulator.explain import plan_named, plan_svg, svg
 
     if not 1 <= args.run <= RUNS:
-        print(f"thermostat-sim: --run must be 1 to {RUNS}", file=sys.stderr)
+        print(f"thermostat-simulator: --run must be 1 to {RUNS}", file=sys.stderr)
         return 2
     image = (
         svg(args.run)

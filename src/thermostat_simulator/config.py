@@ -13,7 +13,7 @@ from pathlib import Path
 from dotenv import dotenv_values
 from pydantic import BaseModel, ConfigDict, Field
 
-PREFIX = "THERMOSTAT_SIM_"
+PREFIX = "THERMOSTAT_SIMULATOR_"
 
 ENV_VARS: dict[str, str] = {
     f"{PREFIX}{name.upper()}": name for name in ("host", "port", "log_level")

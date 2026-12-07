@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.chdir(tmp_path)
     for key in list(os.environ):
-        if key.startswith("THERMOSTAT_SIM_"):
+        if key.startswith("THERMOSTAT_SIMULATOR_"):
             monkeypatch.delenv(key, raising=False)
 
 

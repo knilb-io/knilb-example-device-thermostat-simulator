@@ -67,13 +67,13 @@ def test_the_readme_image_is_generated() -> None:
 
     image = ROOT / "docs" / "theory-of-operation.svg"
     assert image.read_text(encoding="utf-8") == svg(1), (
-        "regenerate with: thermostat-sim diagram -o docs/theory-of-operation.svg"
+        "regenerate with: thermostat-simulator diagram -o docs/theory-of-operation.svg"
     )
     sweep = ROOT / "docs" / "setpoint-sweep.svg"
     assert sweep.read_text(encoding="utf-8") == plan_svg(
         1, plan_named("setpoint-sweep")
     ), (
-        "regenerate with: thermostat-sim diagram --plan setpoint-sweep "
+        "regenerate with: thermostat-simulator diagram --plan setpoint-sweep "
         "-o docs/setpoint-sweep.svg"
     )
 
@@ -88,7 +88,7 @@ def test_the_readme_call_list_is_run_one() -> None:
 
 
 def test_serve(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("THERMOSTAT_SIM_PORT", "8100")
+    monkeypatch.setenv("THERMOSTAT_SIMULATOR_PORT", "8100")
     calls: list[dict[str, Any]] = []
 
     def run(app: FastAPI, **kwargs: Any) -> None:

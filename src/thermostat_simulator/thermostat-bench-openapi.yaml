@@ -1,6 +1,6 @@
 # The Thermostat bench API: the source of truth for what the simulator serves.
 #
-# thermostat-sim serves this file unchanged at /openapi.yaml, and the contract
+# thermostat-simulator serves this file unchanged at /openapi.yaml, and the contract
 # test fails when the FastAPI routes would generate different paths or schemas.
 # The simulator's own controls (GET /simulator and PUT /simulator/run) and its
 # explanation page (GET /) are not part of this API and are not listed here.
@@ -15,7 +15,7 @@ info:
     0; every test plan calls it in its setup. No authentication: bench LAN only.
 servers:
   - url: http://localhost:8000
-    description: thermostat-sim serve, on the same machine
+    description: thermostat-simulator serve, on the same machine
 paths:
   /status:
     get:
