@@ -25,7 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from thermostat_simulator import __version__, arazzo
 from thermostat_simulator.explain import page, plan_named, svg
-from thermostat_simulator.script import DEFAULT_SETPOINT, RUNS
+from thermostat_simulator.readings import DEFAULT_SETPOINT, RUNS
 from thermostat_simulator.thermostat import FIRMWARE_VERSION, State, Thermostat
 
 CONTRACT_NAME = "thermostat-bench-openapi.yaml"
@@ -106,7 +106,7 @@ class Error(BaseModel):
 
 
 class Run(BaseModel):
-    """The run of the script to read from."""
+    """The run to give readings for."""
 
     model_config = ConfigDict(extra="forbid")
 

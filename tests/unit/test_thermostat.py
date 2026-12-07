@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from thermostat_simulator.script import DEFAULT_SETPOINT, RUNS, reading
+from thermostat_simulator.readings import DEFAULT_SETPOINT, RUNS, reading
 from thermostat_simulator.thermostat import Thermostat
 
 
@@ -50,8 +50,10 @@ def test_set_run_goes_to_any_run_and_starts_a_case(thermostat: Thermostat) -> No
 
 
 @pytest.mark.parametrize("run", [0, RUNS + 1, -3])
-def test_a_run_outside_the_script_is_refused(thermostat: Thermostat, run: int) -> None:
+def test_a_run_outside_one_to_forty_is_refused(
+    thermostat: Thermostat, run: int
+) -> None:
     thermostat.set_run(5)
-    with pytest.raises(ValueError, match=f"outside the script \\(1 to {RUNS}\\)"):
+    with pytest.raises(ValueError, match=f"is not 1 to {RUNS}"):
         thermostat.set_run(run)
     assert thermostat.state().run == 5

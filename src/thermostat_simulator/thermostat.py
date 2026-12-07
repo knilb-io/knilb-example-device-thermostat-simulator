@@ -1,11 +1,11 @@
-"""The simulated thermostat: the run, the case, the setpoint and the script."""
+"""The simulated thermostat: the run, the setpoint and the read count."""
 
 from __future__ import annotations
 
 import threading
 from dataclasses import dataclass
 
-from thermostat_simulator.script import DEFAULT_SETPOINT, RUNS, reading
+from thermostat_simulator.readings import DEFAULT_SETPOINT, RUNS, reading
 
 FIRMWARE_VERSION = "2.4.1"
 
@@ -32,10 +32,10 @@ class Thermostat:
         """Go to ``run``, with the setpoint back to its default and reads at zero.
 
         Raises:
-            ValueError: ``run`` is outside the script.
+            ValueError: ``run`` is not 1 to :data:`RUNS`.
         """
         if not 1 <= run <= RUNS:
-            raise ValueError(f"run {run} is outside the script (1 to {RUNS})")
+            raise ValueError(f"run {run} is not 1 to {RUNS}")
         with self._lock:
             self._run = run
             self._setpoint = DEFAULT_SETPOINT

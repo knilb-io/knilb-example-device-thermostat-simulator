@@ -1,4 +1,4 @@
-"""The reading script: a fixed, repeatable temperature for every run, setpoint and read.
+"""The readings: a fixed, repeatable temperature for every run, setpoint and read.
 
 A reading depends on three things, and nothing else:
 
@@ -9,7 +9,7 @@ A reading depends on three things, and nothing else:
   reading falls short of it, so in a sweep the ends read furthest from their
   setpoints.
 - **The read**: how many temperature reads the thermostat has answered at this
-  setpoint since the case began. The reading creeps up over the reads, levelling
+  setpoint since the last reset. The reading creeps up over the reads, levelling
   off about 0.6 °C up, so a hold or a soak moves from clause to clause. Changing the
   setpoint to a new value starts the count again, so every clause of a sweep is a
   first read.
@@ -23,10 +23,10 @@ from __future__ import annotations
 import math
 
 DEFAULT_SETPOINT = 21.0
-"""Setpoint in °C at the start of every case; also the room's own temperature."""
+"""Setpoint in °C after a reset; also the room's own temperature."""
 
 RUNS = 40
-"""The number of runs in the script."""
+"""The number of runs the simulator has readings for."""
 
 DRIFT = 1.2
 """How far the room drifts over the runs, in °C."""
@@ -67,10 +67,10 @@ def reading(run: int, setpoint: float, read: int = 1) -> float:
     """The temperature in °C for ``run`` at ``setpoint``, on the ``read``-th read.
 
     Raises:
-        ValueError: ``run`` is outside the script, or ``read`` is below 1.
+        ValueError: ``run`` is not 1 to :data:`RUNS`, or ``read`` is below 1.
     """
     if not 1 <= run <= RUNS:
-        raise ValueError(f"run {run} is outside the script (1 to {RUNS})")
+        raise ValueError(f"run {run} is not 1 to {RUNS}")
     if read < 1:
         raise ValueError(f"read {read} is below 1")
     value = setpoint + setpoint_error(setpoint) + drift(run) + soak(read)

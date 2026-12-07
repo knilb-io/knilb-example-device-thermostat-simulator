@@ -12,7 +12,7 @@ from typing import Any, TextIO
 from thermostat_simulator import __version__
 from thermostat_simulator.arazzo import FILES
 from thermostat_simulator.config import PREFIX, Settings, load_settings
-from thermostat_simulator.script import DEFAULT_SETPOINT, RUNS, reading
+from thermostat_simulator.readings import DEFAULT_SETPOINT, RUNS, reading
 
 Runner = Callable[..., Any]
 
@@ -29,24 +29,39 @@ def build_parser() -> argparse.ArgumentParser:
     )
     commands = parser.add_subparsers(dest="command", required=True)
 
-    serve = commands.add_parser("serve", parents=[common], help="run the REST service")
-    serve.add_argument("--host", help=f"bind address ({PREFIX}HOST)")
-    serve.add_argument("--port", type=int, help=f"bind port ({PREFIX}PORT)")
-    serve.add_argument("--log-level", help=f"log level ({PREFIX}LOG_LEVEL)")
+    serve = commands.add_parser(
+        "serve",
+        parents=[common],
+        help="run the REST service until Ctrl+C",
+        description="Run the REST service in this terminal. Ctrl+C stops it.",
+    )
+    defaults = Settings()
+    serve.add_argument(
+        "--host", help=f"bind address (default {defaults.host}, or {PREFIX}HOST)"
+    )
+    serve.add_argument(
+        "--port",
+        type=int,
+        help=f"bind port (default {defaults.port}, or {PREFIX}PORT)",
+    )
+    serve.add_argument(
+        "--log-level",
+        help=f"log level (default {defaults.log_level}, or {PREFIX}LOG_LEVEL)",
+    )
 
     contract = commands.add_parser(
         "contract", help="write the OpenAPI document this serves"
     )
     contract.add_argument("-o", "--output", type=Path, help="file to write (stdout)")
 
-    script = commands.add_parser("script", help="print the reading script")
-    script.add_argument(
+    readings = commands.add_parser("readings", help="print the reading for every run")
+    readings.add_argument(
         "--setpoint",
         type=float,
         action="append",
         help=f"a setpoint to list (repeatable; default {DEFAULT_SETPOINT:g})",
     )
-    script.add_argument(
+    readings.add_argument(
         "--read",
         type=int,
         default=1,
@@ -84,8 +99,8 @@ def main(
         return 0
     if args.command == "contract":
         return _contract(args, out)
-    if args.command == "script":
-        return _script(args, out)
+    if args.command == "readings":
+        return _readings(args, out)
     if args.command == "diagram":
         return _diagram(args, out)
     try:
@@ -135,7 +150,7 @@ def _contract(args: argparse.Namespace, out: TextIO) -> int:
     return 0
 
 
-def _script(args: argparse.Namespace, out: TextIO) -> int:
+def _readings(args: argparse.Namespace, out: TextIO) -> int:
     setpoints: list[float] = args.setpoint or [DEFAULT_SETPOINT]
     print("run\t" + "\t".join(f"{s:g}" for s in setpoints), file=out)
     for run in range(1, RUNS + 1):

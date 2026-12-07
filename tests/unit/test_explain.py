@@ -5,7 +5,7 @@ import pytest
 from thermostat_simulator import explain
 from thermostat_simulator.api import RUN_ERROR
 from thermostat_simulator.arazzo import Clause, Plan, Step, plans
-from thermostat_simulator.script import RUNS, reading
+from thermostat_simulator.readings import RUNS, reading
 from thermostat_simulator.thermostat import Thermostat
 
 

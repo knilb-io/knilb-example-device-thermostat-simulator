@@ -2,12 +2,17 @@ from __future__ import annotations
 
 import pytest
 
-from thermostat_simulator.script import DEFAULT_SETPOINT, RUNS, reading, setpoint_error
+from thermostat_simulator.readings import (
+    DEFAULT_SETPOINT,
+    RUNS,
+    reading,
+    setpoint_error,
+)
 
 SWEEP = (17.0, 18.0, 19.0, 20.0, 21.0, 22.0, 23.0, 24.0, 25.0)
 
 
-def test_the_script_is_forty_runs() -> None:
+def test_there_are_forty_runs() -> None:
     assert RUNS == 40
 
 
@@ -47,8 +52,8 @@ def test_readings_repeat() -> None:
 
 
 @pytest.mark.parametrize("run", [0, -1, RUNS + 1])
-def test_a_run_outside_the_script_is_refused(run: int) -> None:
-    with pytest.raises(ValueError, match="outside the script"):
+def test_a_run_outside_one_to_forty_is_refused(run: int) -> None:
+    with pytest.raises(ValueError, match="is not 1 to 40"):
         reading(run, DEFAULT_SETPOINT)
 
 

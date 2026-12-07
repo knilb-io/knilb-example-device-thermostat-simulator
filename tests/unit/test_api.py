@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 
 from thermostat_simulator.api import contract_text
-from thermostat_simulator.script import RUNS, reading
+from thermostat_simulator.readings import RUNS, reading
 from thermostat_simulator.thermostat import FIRMWARE_VERSION
 
 
@@ -30,7 +30,7 @@ def test_reset_starts_afresh(client: TestClient) -> None:
     assert state(client) == {"run": 1, "setpoint": 21.0, "read": 0}
 
 
-def test_temperature_reads_the_script(client: TestClient) -> None:
+def test_temperature_gives_the_reading(client: TestClient) -> None:
     for read in (1, 2):
         assert client.get("/temperature").json() == {"celsius": reading(1, 21.0, read)}
 

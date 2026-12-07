@@ -3,7 +3,7 @@
 The structural checks follow what Knilb's public documentation says its Arazzo
 import accepts (https://docs.knilb.com/reference/arazzo-files/). The behaviour
 checks play each workflow against the app with a small evaluator for the
-conditions the files use, over every run of the reading script.
+conditions the files use, over every run.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from fastapi.testclient import TestClient
 
 from tests.conftest import ROOT
 from thermostat_simulator.api import load_contract
-from thermostat_simulator.script import RUNS
+from thermostat_simulator.readings import RUNS
 
 ARAZZO = ROOT / "src" / "thermostat_simulator" / "arazzo"
 DAILY = ARAZZO / "daily-check.arazzo.yaml"

@@ -2,10 +2,10 @@
 # the user that owns ~/thermostat-simulator (see README "Install on a Raspberry Pi"):
 #   sudo cp deploy/thermostat-simulator@.service /etc/systemd/system/
 #   sudo systemctl enable --now thermostat-simulator@$USER
-# Restarting the service goes back to run 1 of the reading script.
+# Restarting the service goes back to run 1.
 
 [Unit]
-Description=thermostat-simulator: a thermostat simulator with scripted readings
+Description=thermostat-simulator: a thermostat simulator with fixed readings
 Wants=network-online.target
 After=network-online.target
 

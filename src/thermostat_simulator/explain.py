@@ -27,7 +27,7 @@ from thermostat_simulator.arazzo import (
     holds,
     plans,
 )
-from thermostat_simulator.script import (
+from thermostat_simulator.readings import (
     DEFAULT_SETPOINT,
     RUNS,
     drift,
@@ -76,7 +76,7 @@ def walk(run: int) -> list[Call]:
     """Every call in ``run``: the run script's, then each Arazzo file's, in order.
 
     Raises:
-        ValueError: ``run`` is outside the script.
+        ValueError: ``run`` is not 1 to :data:`RUNS`.
     """
     return list(_walk(run))
 
@@ -86,7 +86,7 @@ def _walk(run: int) -> tuple[Call, ...]:
     """Every call in ``run``, worked out once: the answers never change.
 
     Raises:
-        ValueError: ``run`` is outside the script.
+        ValueError: ``run`` is not 1 to :data:`RUNS`.
     """
     thermostat = Thermostat()
     state = thermostat.set_run(run)
@@ -597,7 +597,7 @@ def svg(run: int) -> str:
     """How a run works, for ``run``, as one SVG image: the README's first image.
 
     Raises:
-        ValueError: ``run`` is outside the script.
+        ValueError: ``run`` is not 1 to :data:`RUNS`.
     """
     walk(run)  # validates the run
     height = SEQUENCE_HEIGHT + 10
@@ -744,7 +744,7 @@ def plan_svg(run: int, plan: Plan) -> str:
     """One plan's calls in ``run``, folded, with its chart, as one SVG image.
 
     Raises:
-        ValueError: ``run`` is outside the script.
+        ValueError: ``run`` is not 1 to :data:`RUNS`.
     """
     calls = [c for c in walk(run) if c.plan == plan.file]
     parts = [
@@ -839,7 +839,7 @@ def charts_svg(run: int) -> str:
     """What each of the four plans reads, as one 2 by 2 grid of charts.
 
     Raises:
-        ValueError: ``run`` is outside the script.
+        ValueError: ``run`` is not 1 to :data:`RUNS`.
     """
     walk(run)  # validates the run
     w = (WIDTH - 60 - 20) / 2

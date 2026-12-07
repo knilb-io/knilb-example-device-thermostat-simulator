@@ -2,7 +2,7 @@
 
 > This repository is an example. It shows one way to build a simulated device for Knilb. It is not a finished product, it is not maintained on a schedule, and it may change or be archived without notice. Fork it and adapt it to your bench.
 
-This is demonstration code for the [Knilb](https://www.knilb.com) test platform: a simulated bench thermostat that answers over HTTP with readings from a fixed script. Every run of a test plan against it reads the same values as the same run did last time, so a series of runs builds the same history every time you repeat it. No hardware is needed. It is not on PyPI; the wheel is attached to each GitHub Release.
+This is demonstration code for the [Knilb](https://www.knilb.com) test platform: a simulated bench thermostat that answers over HTTP with readings from a fixed equation. Every run of a test plan against it reads the same values as the same run did last time, so a series of runs builds the same history every time you repeat it. No hardware is needed. It is not on PyPI; the wheel is attached to each GitHub Release.
 
 The repository holds four things:
 
@@ -11,7 +11,7 @@ The repository holds four things:
 - **Four Arazzo files** in [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), each one a Knilb test plan: a daily check, a setpoint sweep, a setpoint hold and a soak. They ship with the simulator, which serves them at `/arazzo/<file>` and draws its explanation page from them.
 - **This README.**
 
-Contents: [Try it](#try-it) · [Theory of operation](#theory-of-operation) · [The reading script](#the-reading-script) · [API](#api) · [Simulator controls](#simulator-controls) · [Knilb set-up](#knilb-set-up) · [Install on a Raspberry Pi](#install-on-a-raspberry-pi) · [Configuration](#configuration) · [Development](#development)
+Contents: [Try it](#try-it) · [Theory of operation](#theory-of-operation) · [The readings](#the-readings) · [API](#api) · [Simulator controls](#simulator-controls) · [Knilb set-up](#knilb-set-up) · [Install on a Raspberry Pi](#install-on-a-raspberry-pi) · [Configuration](#configuration) · [Development](#development)
 
 ## Try it
 
@@ -23,7 +23,7 @@ python3 -m venv .venv
 .venv/bin/thermostat-simulator serve
 ```
 
-Then, in another terminal:
+`serve` runs in that terminal until you press Ctrl+C. In another terminal:
 
 ```bash
 curl -s localhost:8000/status                       # {"online":true,"firmware_version":"2.4.1"}
@@ -40,7 +40,7 @@ Open <http://localhost:8000/> for the theory of operation of the run the simulat
 
 In Knilb a deployment runs one plan, and each Arazzo file here is one plan. A run is one `knilb run` of the deployment. Three parties take part, and each has one job:
 
-- **The run script** is yours: a shell script, a CI job or a cron entry. Before each `knilb run`, it tells the simulator which run this is, 1 to 40, with `PUT /simulator/run {"run": n}`. It is the only caller of the simulator's controls.
+- **The run script** is yours, outside the simulator: a shell script, a CI job or a cron entry. [`examples/run-series.sh`](examples/run-series.sh) is one to start from. Before each `knilb run`, it tells the simulator which run this is, 1 to 40, with `PUT /simulator/run {"run": n}`. It is the only caller of the simulator's controls.
 - **The test runner**, `knilb run` on the machine the deployment is assigned to, makes the calls the plan's [Arazzo file](src/thermostat_simulator/arazzo/) lists, in file order, and checks each answer against the step's success criteria. It knows nothing of the run number and never calls the controls, so the plan would run unchanged against real hardware.
 - **The simulator** answers each call. Every temperature comes from one equation of three numbers, so run n of a plan reads the same values every time the series is repeated.
 
@@ -129,7 +129,7 @@ The page at `/` opens on a thermostat showing the room temperature and setpoint;
 
 </details>
 
-## The reading script
+## The readings
 
 On run 1, the plans read:
 
@@ -139,7 +139,7 @@ On run 1, the plans read:
 | Setpoint hold, 23 °C | 23.0, 23.2, 23.3, 23.4, 23.4 |
 | Soak, 21 °C | 21.2, 21.4, 21.5, 21.6, 21.7, 21.7 |
 
-`thermostat-simulator script` prints any column of the script, with `--setpoint` (repeatable) and `--read`. The first read at 21 °C, as the daily check reads it, and at the sweep's two ends:
+`thermostat-simulator readings` prints the reading for every run, with `--setpoint` (repeatable) and `--read`. The first read at 21 °C, as the daily check reads it, and at the sweep's two ends:
 
 ```text
 run  21    17    25
@@ -185,7 +185,7 @@ run  21    17    25
 40   22.0  19.0  25.1
 ```
 
-Every plan passes on every run. The script is [`script.py`](src/thermostat_simulator/script.py); change its constants to make a different history.
+Every plan passes on every run. The equation is in [`readings.py`](src/thermostat_simulator/readings.py); change its constants to make a different history.
 
 ## API
 
@@ -228,16 +228,13 @@ The page at `/` never changes them: `?preview=` and `?setpoint=` only change wha
 2. **Register the device.** Register a device at the simulator's address, `http://<host>:8000` (exact, no trailing slash), and add the Thermostat bench API to it.
 3. **Point the Arazzo files at your specification.** Take the files from [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), or from the running simulator at `http://<host>:8000/arazzo/<file>`. Each file's `sourceDescriptions[0].url` points at the YAML beside it in this repository. Knilb needs the address of your own copy instead: on the specification's page, copy the **URL** line and paste it in as the `url`.
 4. **Create the plans.** For each file, go to **Plans**, choose **New Plan**, then *"From an Arazzo file"*, pick the file and save. Knilb makes one plan per file, each starting with the Setup clause *Thermostat is online and reset*. See Knilb's [Create a plan from an Arazzo file](https://docs.knilb.com/how-to/create-a-plan-from-an-arazzo-file/).
-5. **Deploy and run.** Create a deployment with one of the plans, cast the `thermostat` role onto the simulator device, and assign it to the machine that runs `knilb run` (see Knilb's [Run tests](https://docs.knilb.com/how-to/run-tests/)). For a series, have your run script set each run before it starts it:
+5. **Deploy and run.** Create a deployment with one of the plans, cast the `thermostat` role onto the simulator device, and assign it to the machine that runs `knilb run` (see Knilb's [Run tests](https://docs.knilb.com/how-to/run-tests/)). For a series, run [`examples/run-series.sh`](examples/run-series.sh) on that machine. For each run, 1 to 40, it sets the run on the simulator, then calls `knilb run`:
 
    ```bash
-   for run in $(seq 1 40); do
-     curl -sf -X PUT http://<host>:8000/simulator/run -H 'Content-Type: application/json' -d "{\"run\": $run}"
-     knilb run
-   done
+   examples/run-series.sh http://<host>:8000
    ```
 
-   For another plan's series, change the deployment's plan and run the loop again.
+   For another plan's series, change the deployment's plan and run the script again.
 
 The four plans:
 
@@ -269,7 +266,7 @@ Any machine on the bench LAN will do. On a Raspberry Pi, a systemd service start
    ```bash
    sudo tee /etc/systemd/system/thermostat-simulator@.service >/dev/null <<'EOF'
    [Unit]
-   Description=thermostat-simulator: a thermostat simulator with scripted readings
+   Description=thermostat-simulator: a thermostat simulator with fixed readings
    Wants=network-online.target
    After=network-online.target
 
@@ -306,7 +303,7 @@ Settings are read in this order, later sources overriding earlier ones: defaults
 | `THERMOSTAT_SIMULATOR_PORT` | `8000` | Bind port |
 | `THERMOSTAT_SIMULATOR_LOG_LEVEL` | `INFO` | Python log level |
 
-`serve --host`, `--port` and `--log-level` override them. Other commands: `thermostat-simulator contract` writes the YAML the service serves, `thermostat-simulator script` prints the reading script, `thermostat-simulator diagram` writes the theory of operation images, and `thermostat-simulator version` prints the version.
+`serve --host`, `--port` and `--log-level` override them. Other commands: `thermostat-simulator contract` writes the YAML the service serves, `thermostat-simulator readings` prints the reading for every run, `thermostat-simulator diagram` writes the theory of operation images, and `thermostat-simulator version` prints the version.
 
 ## Development
 
@@ -316,12 +313,12 @@ make check               # ruff, mypy --strict, pytest with 95% branch coverage
 make wheel               # build dist/thermostat_simulator-<version>-py3-none-any.whl
 ```
 
-Layout: `src/thermostat_simulator/` (`script.py` the reading script, `thermostat.py` the run, the case and the setpoint, `api.py` the FastAPI app and its models, `explain.py` the theory of operation page and image, `config.py`, `arazzo.py` reads the Arazzo files, `cli.py`, the YAML, and `arazzo/` the four plans), `docs/` (the README's images), `tests/` (`unit/`, `contract/`), `deploy/` (the systemd unit).
+Layout: `src/thermostat_simulator/` (`readings.py` the equation behind the readings, `thermostat.py` the run, the setpoint and the read count, `api.py` the FastAPI app and its models, `explain.py` the theory of operation page and image, `config.py`, `arazzo.py` reads the Arazzo files, `cli.py`, the YAML, and `arazzo/` the four plans), `docs/` (the README's images), `tests/` (`unit/`, `contract/`), `examples/` (the run script), `deploy/` (the systemd unit).
 
 Two contract tests keep the files honest, and unit tests check the README's images and call list are what `explain.py` draws for run 1 (regenerate the images with `thermostat-simulator diagram -o docs/theory-of-operation.svg` and `thermostat-simulator diagram --plan setpoint-sweep -o docs/setpoint-sweep.svg`):
 
 - [`test_openapi_contract.py`](tests/contract/test_openapi_contract.py) generates the OpenAPI document from the FastAPI routes and models and fails on any difference from the YAML's paths and schemas, then checks every response the simulator gives against the YAML's schemas. To change the API, change the YAML and the code together.
-- [`test_arazzo.py`](tests/contract/test_arazzo.py) checks that the Arazzo files name only operations in the YAML and keep to what Knilb's [Arazzo import accepts](https://docs.knilb.com/reference/arazzo-files/), then plays every plan against the simulator over the whole script: every plan passes on every run, a reading never depends on what ran before it, the sweep reads furthest from its setpoints at the ends, the hold and the soak creep up from clause to clause, and the theory of operation page plays the same calls and readings as the files.
+- [`test_arazzo.py`](tests/contract/test_arazzo.py) checks that the Arazzo files name only operations in the YAML and keep to what Knilb's [Arazzo import accepts](https://docs.knilb.com/reference/arazzo-files/), then plays every plan against the simulator over all 40 runs: every plan passes on every run, a reading never depends on what ran before it, the sweep reads furthest from its setpoints at the ends, the hold and the soak creep up from clause to clause, and the theory of operation page plays the same calls and readings as the files.
 
 CI (`.github/workflows/continuous-integration.yml`) runs the checks on every pull request and on `main`, builds the wheel, installs it in a clean environment, serves it and checks the served YAML matches the committed one. Versions and GitHub Releases come from [python-semantic-release](https://python-semantic-release.readthedocs.io/) on `main`, driven by Conventional Commits: `feat:` bumps the minor version, `fix:` the patch. The release workflow chains off a green `main` run, tags the version, writes `CHANGELOG.md` and attaches the wheel and sdist to the GitHub Release. The version lives only in `pyproject.toml`.
 

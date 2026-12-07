@@ -11,7 +11,7 @@ from jsonschema import Draft202012Validator
 from openapi_spec_validator import validate
 
 from thermostat_simulator.api import create_app, load_contract
-from thermostat_simulator.script import RUNS
+from thermostat_simulator.readings import RUNS
 
 OPERATIONS = {
     ("/status", "get"): "getStatus",

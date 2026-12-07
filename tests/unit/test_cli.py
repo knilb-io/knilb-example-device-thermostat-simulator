@@ -27,17 +27,17 @@ def test_contract_to_stdout_and_file(tmp_path: Path) -> None:
     assert target.read_text(encoding="utf-8") == contract_text()
 
 
-def test_script() -> None:
+def test_readings() -> None:
     out = io.StringIO()
-    assert main(["script"], out=out) == 0
+    assert main(["readings"], out=out) == 0
     lines = out.getvalue().splitlines()
     assert lines[:2] == ["run\t21", "1\t21.2"]
     assert len(lines) == 41
 
 
-def test_script_with_setpoints_and_a_read() -> None:
+def test_readings_with_setpoints_and_a_read() -> None:
     out = io.StringIO()
-    argv = ["script", "--setpoint", "17", "--setpoint", "25", "--read", "3"]
+    argv = ["readings", "--setpoint", "17", "--setpoint", "25", "--read", "3"]
     assert main(argv, out=out) == 0
     assert out.getvalue().splitlines()[1] == "1\t18.5\t24.6"
 
@@ -109,13 +109,13 @@ def test_serve_bad_settings(capsys: pytest.CaptureFixture[str]) -> None:
     assert "env file not found" in capsys.readouterr().err
 
 
-def test_the_readme_table_is_the_script() -> None:
+def test_the_readme_table_is_the_readings() -> None:
     from tests.conftest import ROOT
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     block = "run" + readme.split("```text\nrun", 1)[1].split("```", 1)[0]
     out = io.StringIO()
     setpoints = ["21", "17", "25"]
-    main(["script", *(f"--setpoint={s}" for s in setpoints)], out=out)
+    main(["readings", *(f"--setpoint={s}" for s in setpoints)], out=out)
     expected = [line.split("\t") for line in out.getvalue().splitlines()]
     assert [line.split() for line in block.splitlines()] == expected

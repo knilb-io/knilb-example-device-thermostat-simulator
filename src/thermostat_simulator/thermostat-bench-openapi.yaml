@@ -10,7 +10,7 @@ info:
   version: 1.0.0
   description: >-
     A bench thermostat with two reads, a setpoint and a reset. Readings follow a fixed
-    script, so a series of test runs reads the same values every time it is
+    equation, so a series of test runs reads the same values every time it is
     repeated. POST /reset puts the setpoint back to 21 °C and the read count to
     0; every test plan calls it in its setup. No authentication: bench LAN only.
 servers:
