@@ -1073,7 +1073,8 @@ the length of the series the charts below draw. Any other run gets a 422.</td>
 <p>This page never changes them. Its run buttons (<code>?preview=</code>) and the
 thermostat's arrows (<code>?setpoint=</code>) only change what the page shows.</p>
 <h3>Every reading is one fixed equation</h3>
-<p><code>temperature = setpoint + setpoint error + drift(run) + creep(count)</code></p>
+<pre class="equation"><code>temperature = setpoint + setpoint error + drift(run) \
++ creep(count)</code></pre>
 <ul>
 <li><b>Setpoint error</b>: the reading falls short of the setpoint, back towards
 the room's {DEFAULT_SETPOINT:g} °C, by 0.06 °C times the square of the distance.</li>
@@ -1306,6 +1307,7 @@ body {{ font-family: {SANS}; color: {INK}; max-width: 940px; margin: 2rem auto;
 code, pre {{ font-family: {MONO}; font-size: 12px; }}
 pre {{ background: {GRAY_FILL}; padding: 10px 14px; border-radius: 6px;
   overflow-x: auto; }}
+pre.equation code {{ font-size: 15px; font-weight: 600; }}
 table {{ border-collapse: collapse; width: 100%; font-size: 13px; }}
 td, th {{ text-align: left; padding: 4px 8px; border-bottom: 1px solid {GRID};
   vertical-align: top; }}

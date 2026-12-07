@@ -86,6 +86,10 @@ def test_walk_starts_with_the_run_script() -> None:
 def test_the_page() -> None:
     current = explain.page(3, 3)
     assert "Simulator on run <b>3</b> of 40" in current
+    assert (
+        '<pre class="equation"><code>temperature = setpoint + setpoint error '
+        "+ drift(run) + creep(count)</code></pre>"
+    ) in current
     assert '<a class="button" href="/?preview=2#runs">&larr; Run 2</a>' in current
     assert '<a class="button" href="/?preview=4#runs">Run 4 &rarr;</a>' in current
     assert "How a run works" not in current
