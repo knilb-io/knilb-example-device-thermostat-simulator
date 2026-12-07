@@ -1,6 +1,14 @@
 # CHANGELOG
 
 
+## v0.10.0 (2026-12-07)
+
+### Features
+
+- Shorten the series to 25 runs and pace the run script
+  ([`6077421`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/6077421bb48c2fddea7efb5aa93f0b1bf8d6d2ab))
+
+
 ## v0.9.1 (2026-12-07)
 
 ### Bug Fixes
