@@ -1,4 +1,4 @@
-"""A thermostat simulator that serves the Thermostat bench API with fixed readings.
+"""A thermostat simulator that serves the Thermostat API with fixed readings.
 
 The package version lives only in ``pyproject.toml`` (python-semantic-release bumps
 it there); it is read back from the installed distribution metadata at runtime.

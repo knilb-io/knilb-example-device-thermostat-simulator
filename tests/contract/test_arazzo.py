@@ -1,4 +1,4 @@
-"""The Arazzo files fit the Thermostat bench API, and behave as described.
+"""The Arazzo files fit the Thermostat API, and behave as described.
 
 The structural checks follow what Knilb's public documentation says its Arazzo
 import accepts (https://docs.knilb.com/reference/arazzo-files/). The behaviour
@@ -23,15 +23,13 @@ from thermostat_simulator.api import load_contract
 from thermostat_simulator.readings import RUNS
 
 ARAZZO = ROOT / "src" / "thermostat_simulator" / "arazzo"
-DAILY = ARAZZO / "daily-check.arazzo.yaml"
-SWEEP = ARAZZO / "setpoint-sweep.arazzo.yaml"
-HOLD = ARAZZO / "setpoint-hold.arazzo.yaml"
-SOAK = ARAZZO / "soak.arazzo.yaml"
-PLANS = [DAILY, SWEEP, HOLD, SOAK]
-IDS = ["daily", "sweep", "hold", "soak"]
-CONTRACT = (
-    ROOT / "src" / "thermostat_simulator" / "openapi" / "thermostat-bench-openapi.yaml"
-)
+CHECK = ARAZZO / "knilb-plan-temperature-check.arazzo.yaml"
+SWEEP = ARAZZO / "knilb-plan-setpoint-sweep.arazzo.yaml"
+HOLD = ARAZZO / "knilb-plan-setpoint-hold.arazzo.yaml"
+SOAK = ARAZZO / "knilb-plan-temperature-soak.arazzo.yaml"
+PLANS = [CHECK, SWEEP, HOLD, SOAK]
+IDS = ["check", "sweep", "hold", "soak"]
+CONTRACT = ROOT / "src" / "thermostat_simulator" / "openapi" / "thermostat.openapi.yaml"
 
 COMPARISONS: dict[str, Callable[[Any, Any], bool]] = {
     "==": operator.eq,

@@ -1,4 +1,4 @@
-# The Thermostat bench API: the source of truth for what the simulator serves.
+# The Thermostat API: the source of truth for what the simulator serves.
 #
 # thermostat-simulator serves this file unchanged at /openapi.yaml, and the contract
 # test fails when the FastAPI routes would generate different paths or schemas.
@@ -6,10 +6,10 @@
 # explanation page (GET /) are not part of this API and are not listed here.
 openapi: 3.1.0
 info:
-  title: Thermostat bench API
+  title: Thermostat API
   version: 1.0.0
   description: >-
-    A bench thermostat with two reads, a setpoint and a reset. Readings follow a fixed
+    A thermostat with two reads, a setpoint and a reset. Readings follow a fixed
     equation, so a series of test runs reads the same values every time it is
     repeated. POST /reset puts the setpoint back to 21 °C and the read count to
     0; every test plan calls it in its setup. No authentication: bench LAN only.

@@ -34,17 +34,20 @@ def test_export_writes_the_packaged_files(tmp_path: Path) -> None:
 
 def test_export_defaults_to_the_current_folder(tmp_path: Path) -> None:
     assert main(["export"], out=io.StringIO()) == 0
-    assert (tmp_path / "openapi" / "thermostat-bench-openapi.yaml").is_file()
+    assert (tmp_path / "openapi" / "thermostat.openapi.yaml").is_file()
 
 
 def test_export_never_overwrites(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    edited = tmp_path / "arazzo" / "soak.arazzo.yaml"
+    edited = tmp_path / "arazzo" / "knilb-plan-temperature-soak.arazzo.yaml"
     edited.parent.mkdir()
     edited.write_text("mine", encoding="utf-8")
     assert main(["export", "-o", str(tmp_path)]) == 2
-    assert "soak.arazzo.yaml already exists; nothing written" in capsys.readouterr().err
+    assert (
+        "knilb-plan-temperature-soak.arazzo.yaml already exists; nothing written"
+        in capsys.readouterr().err
+    )
     assert edited.read_text(encoding="utf-8") == "mine"
     assert not (tmp_path / "openapi").exists()
 

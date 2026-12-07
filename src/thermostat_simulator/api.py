@@ -1,12 +1,12 @@
-"""The FastAPI application: the Thermostat bench API, plus the simulator's controls.
+"""The FastAPI application: the Thermostat API, plus the simulator's controls.
 
-The contract is the committed ``thermostat-bench-openapi.yaml``. The service serves
+The contract is the committed ``thermostat.openapi.yaml``. The service serves
 it unchanged at ``/openapi.yaml`` (and as JSON at ``/openapi.json``, which ``/docs``
 reads), and the contract test fails if the routes and models below would generate
 anything different.
 
 The simulator's controls, ``GET /simulator`` and ``PUT /simulator/run``, are not
-part of the Thermostat bench API. They are left out of the contract on purpose: a
+part of the Thermostat API. They are left out of the contract on purpose: a
 test plan reads the thermostat, and the run script sets the run before each run
 of the deployment. The page at ``/`` explains the whole arrangement for the
 current run, and ``/arazzo/<file>`` serves the four Arazzo files it draws from.
@@ -29,7 +29,7 @@ from thermostat_simulator.page.explain import page, plan_named, svg
 from thermostat_simulator.readings import DEFAULT_SETPOINT, RUNS
 from thermostat_simulator.thermostat import FIRMWARE_VERSION, State, Thermostat
 
-CONTRACT_NAME = "thermostat-bench-openapi.yaml"
+CONTRACT_NAME = "thermostat.openapi.yaml"
 MIN_SETPOINT = 5.0
 MAX_SETPOINT = 35.0
 SETPOINT_ERROR = (
@@ -44,7 +44,7 @@ PREVIEW_ERROR = (
 
 
 def contract_text() -> str:
-    """Return the Thermostat bench API document, exactly as committed."""
+    """Return the Thermostat API document, exactly as committed."""
     return (
         files("thermostat_simulator")
         .joinpath("openapi", CONTRACT_NAME)
@@ -53,7 +53,7 @@ def contract_text() -> str:
 
 
 def load_contract() -> dict[str, Any]:
-    """Return the Thermostat bench API document, parsed."""
+    """Return the Thermostat API document, parsed."""
     document: dict[str, Any] = yaml.safe_load(contract_text())
     return document
 
@@ -225,7 +225,7 @@ def create_app(thermostat: Thermostat | None = None) -> FastAPI:
         try:
             chosen = None if plan is None else plan_named(plan)
         except KeyError:
-            names = ", ".join(n.removesuffix(".arazzo.yaml") for n in arazzo.FILES)
+            names = ", ".join(p.name for p in arazzo.plans())
             return JSONResponse(
                 {"detail": f"No plan {plan}. The plans are: {names}."}, status_code=404
             )

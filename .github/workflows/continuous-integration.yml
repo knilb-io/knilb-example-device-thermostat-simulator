@@ -3,7 +3,7 @@
 # workflow_run, so a release only ever happens for a main commit whose tests passed.
 #
 # pytest enforces the 95% branch-coverage gate and the contract tests: FastAPI's
-# generated OpenAPI must match the committed Thermostat bench API, every response
+# generated OpenAPI must match the committed Thermostat API, every response
 # must match its schemas, and the Arazzo files must name only its operations. The
 # last step installs the built wheel, serves it, and checks the served contract.
 # Nothing here talks to a Knilb server.
@@ -90,7 +90,7 @@ jobs:
           /tmp/smoke/bin/pip install --quiet dist/*.whl
           /tmp/smoke/bin/thermostat-simulator serve --host 127.0.0.1 --port 8000 &
           for _ in $(seq 30); do curl -sf localhost:8000/simulator >/dev/null && break; sleep 1; done
-          curl -sf localhost:8000/openapi.yaml | diff - src/thermostat_simulator/openapi/thermostat-bench-openapi.yaml
+          curl -sf localhost:8000/openapi.yaml | diff - src/thermostat_simulator/openapi/thermostat.openapi.yaml
           curl -sf localhost:8000/status
           test "$(curl -sf localhost:8000/temperature)" = '{"celsius":21.2}'
           curl -sf -X POST localhost:8000/setpoint -H 'Content-Type: application/json' -d '{"celsius": 17}'

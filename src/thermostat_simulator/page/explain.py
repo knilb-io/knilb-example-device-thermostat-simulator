@@ -362,7 +362,7 @@ def _sequence(run: int) -> list[str]:
             "sets the run number here, so run n always reads the same values.",
             color=MUTED,
         ),
-        _box(RUNNER_X - 200, 72, 400, 52, AMBER_FILL, AMBER, dash=True),
+        _box(RUNNER_X - 275, 72, 550, 52, AMBER_FILL, AMBER, dash=True),
         _text(
             RUNNER_X,
             93,
@@ -864,10 +864,10 @@ def charts_svg(run: int) -> str:
 # The How it works tab: the API, the equation worked through, and the charts.
 
 WORKED = (
-    ("Daily check", DEFAULT_SETPOINT, 1),
+    ("Temperature check", DEFAULT_SETPOINT, 1),
     ("Setpoint sweep, first clause", 17.0, 1),
     ("Setpoint hold, clause 5", 23.0, 5),
-    ("Soak, clause 6", DEFAULT_SETPOINT, 6),
+    ("Temperature soak, clause 6", DEFAULT_SETPOINT, 6),
 )
 """Readings the plans take, as (where, setpoint, read), to work through."""
 
@@ -995,7 +995,7 @@ def _api(current: int) -> str:
     """The API section: the contract's operations, then the simulator's controls."""
     contract_ops = "".join(_operation(op) for op in _contract_operations())
     control_ops = "".join(_operation(op) for op in _control_operations(current))
-    return f"""<div class="tag"><b>Thermostat bench API</b>
+    return f"""<div class="tag"><b>Thermostat API</b>
 <span class="muted">in the YAML; the test plans call them</span></div>
 {contract_ops}
 <div class="tag"><b>Simulator controls</b>
@@ -1042,9 +1042,9 @@ def _how_it_works(view: View, base_url: str) -> str:
         f"-H 'Content-Type: application/json' -d '{{\"run\": {current}}}'"
     )
     names = ", ".join(escape(p.case) for p in plans())
-    return f"""<p class="source">Thermostat bench API, from
-<a href="/openapi.yaml">thermostat-bench-openapi.yaml</a>.</p>
-<p>A stand-in for a bench thermostat. Four test plans are included ({names}). Every
+    return f"""<p class="source">Thermostat API, from
+<a href="/openapi.yaml">thermostat.openapi.yaml</a>.</p>
+<p>A stand-in for a thermostat. Four test plans are included ({names}). Every
 temperature it answers comes from one fixed equation.</p>
 <h3>The API</h3>
 {_api(current)}

@@ -23,12 +23,15 @@ from typing import Any
 import yaml
 
 FILES = (
-    "daily-check.arazzo.yaml",
-    "setpoint-sweep.arazzo.yaml",
-    "setpoint-hold.arazzo.yaml",
-    "soak.arazzo.yaml",
+    "knilb-plan-temperature-check.arazzo.yaml",
+    "knilb-plan-setpoint-sweep.arazzo.yaml",
+    "knilb-plan-setpoint-hold.arazzo.yaml",
+    "knilb-plan-temperature-soak.arazzo.yaml",
 )
 """The files, in the order the page shows them."""
+
+PREFIX, SUFFIX = "knilb-plan-", ".arazzo.yaml"
+"""What a file name has around the plan's own name."""
 
 COMPARISONS: dict[str, Callable[[Any, Any], bool]] = {
     "==": operator.eq,
@@ -116,10 +119,10 @@ def holds(condition: str, status: int, body: Any) -> bool:
 
 @functools.cache
 def contract() -> dict[str, Any]:
-    """The Thermostat bench API document, parsed once."""
+    """The Thermostat API document, parsed once."""
     document: dict[str, Any] = yaml.safe_load(
         files("thermostat_simulator")
-        .joinpath("openapi", "thermostat-bench-openapi.yaml")
+        .joinpath("openapi", "thermostat.openapi.yaml")
         .read_text(encoding="utf-8")
     )
     return document
@@ -173,7 +176,7 @@ class Plan:
     @property
     def name(self) -> str:
         """The file name without ``.arazzo.yaml``."""
-        return self.file.removesuffix(".arazzo.yaml")
+        return self.file.removeprefix(PREFIX).removesuffix(SUFFIX)
 
 
 def _step(raw: dict[str, Any]) -> Step:

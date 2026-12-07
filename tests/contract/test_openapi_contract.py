@@ -1,4 +1,4 @@
-"""The committed Thermostat bench API is the contract, and the app keeps to it."""
+"""The committed Thermostat API is the contract, and the app keeps to it."""
 
 from __future__ import annotations
 
@@ -33,10 +33,10 @@ def test_contract_is_valid_openapi_31() -> None:
     document = load_contract()
     assert document["openapi"] == "3.1.0"
     validate(document)
-    assert document["info"]["title"] == "Thermostat bench API"
+    assert document["info"]["title"] == "Thermostat API"
 
 
-def test_contract_lists_only_the_thermostat_bench_api() -> None:
+def test_contract_lists_only_the_thermostat_api() -> None:
     document = load_contract()
     found = {
         (path, method): operation["operationId"]

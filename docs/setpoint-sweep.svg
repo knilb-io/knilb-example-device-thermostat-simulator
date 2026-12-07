@@ -5,7 +5,7 @@
 <line x1="720" y1="120" x2="720" y2="540" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>
 <line x1="230" y1="120" x2="230" y2="540" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>
 <text x="30" y="34" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#1a1a1a" text-anchor="start">Setpoint sweep: run 1 of 40</text>
-<text x="30" y="56" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f5e5a" text-anchor="start">Run 1 of a deployment of this plan: the calls setpoint-sweep.arazzo.yaml lists, in order, each answer checked against its step.</text>
+<text x="30" y="56" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f5e5a" text-anchor="start">Run 1 of a deployment of this plan: the calls knilb-plan-setpoint-sweep.arazzo.yaml lists, in order, each answer checked against its step.</text>
 <rect x="145" y="74" width="170" height="46" rx="6" fill="#eeedfe" stroke="#534ab7" stroke-width="1"/>
 <text x="230" y="94" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="middle">Test runner</text>
 <text x="230" y="111" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="middle">runs the plan</text>

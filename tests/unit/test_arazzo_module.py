@@ -9,9 +9,11 @@ from thermostat_simulator.page.arazzo import Comparison, comparisons, holds, par
 
 
 def test_text_serves_only_the_packaged_files() -> None:
-    assert arazzo.text("soak.arazzo.yaml").startswith("# The soak")
+    assert arazzo.text("knilb-plan-temperature-soak.arazzo.yaml").startswith(
+        "# The temperature soak"
+    )
     with pytest.raises(KeyError):
-        arazzo.text("../openapi/thermostat-bench-openapi.yaml")
+        arazzo.text("../openapi/thermostat.openapi.yaml")
 
 
 def test_comparisons() -> None:
@@ -58,9 +60,9 @@ def test_a_file_must_hold_one_case() -> None:
 
 
 def test_the_clauses_in_order() -> None:
-    daily, sweep, _, _ = arazzo.plans()
-    assert daily.name == "daily-check"
-    assert [c.kind for c in daily.clauses] == ["Setup", "Steps"]
+    check, sweep, _, _ = arazzo.plans()
+    assert check.name == "temperature-check"
+    assert [c.kind for c in check.clauses] == ["Setup", "Steps"]
     assert [c.kind for c in sweep.clauses] == ["Setup"] + ["Sequence"] * 9
     first = sweep.clauses[1].steps[0]
     assert first.request == 'POST /setpoint {"celsius": 17}'

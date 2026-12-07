@@ -1,24 +1,24 @@
-# The soak: clauses that only read.
+# The temperature soak: clauses that only read.
 #
 # The setup checks the thermostat is online and resets it with POST /reset, which
 # puts the setpoint back to the default, 21 °C, and starts counting reads again. Each of the six sequence clauses then only reads the temperature, which
 # creeps up from clause to clause as the thermostat holds the setpoint.
 #
-# sourceDescriptions[0].url points at the Thermostat bench API in this
+# sourceDescriptions[0].url points at the Thermostat API in this
 # repository. Before importing the file into Knilb, replace it with the address
 # of your own copy of that specification in Knilb (see the README).
 arazzo: 1.0.1
 info:
-  title: Thermostat soak
+  title: Thermostat temperature soak
   summary: Read the temperature six times at 21 °C and check each reading is from 20 to 24 °C
   version: 1.0.0
 sourceDescriptions:
   - name: thermostat
-    url: ../openapi/thermostat-bench-openapi.yaml
+    url: ../openapi/thermostat.openapi.yaml
     type: openapi
 workflows:
-  - workflowId: soak
-    summary: Soak
+  - workflowId: temperature-soak
+    summary: Temperature soak
     description: Check the thermostat is online, then read the temperature six times without changing the setpoint.
     dependsOn: [reset-thermostat]
     steps:

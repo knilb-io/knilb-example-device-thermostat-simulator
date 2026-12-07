@@ -115,14 +115,17 @@ def test_the_page_shows_its_own_address(client: TestClient) -> None:
 
 
 def test_the_page_opens_a_plan_tab(client: TestClient) -> None:
-    response = client.get("/?plan=soak")
+    response = client.get("/?plan=temperature-soak")
     assert response.status_code == 200
-    assert '<a href="/?plan=soak" aria-current="page">Soak</a>' in response.text
+    assert (
+        '<a href="/?plan=temperature-soak" aria-current="page">Temperature soak</a>'
+        in response.text
+    )
     missing = client.get("/?plan=other")
     assert missing.status_code == 404
     assert missing.json() == {
         "detail": "No plan other. The plans are: "
-        "daily-check, setpoint-sweep, setpoint-hold, soak."
+        "temperature-check, setpoint-sweep, setpoint-hold, temperature-soak."
     }
 
 
@@ -130,10 +133,12 @@ def test_the_arazzo_files_are_served(client: TestClient) -> None:
     from tests.conftest import ROOT
 
     folder = ROOT / "src" / "thermostat_simulator" / "arazzo"
-    response = client.get("/arazzo/soak.arazzo.yaml")
+    response = client.get("/arazzo/knilb-plan-temperature-soak.arazzo.yaml")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("application/yaml")
-    assert response.text == (folder / "soak.arazzo.yaml").read_text(encoding="utf-8")
+    assert response.text == (
+        folder / "knilb-plan-temperature-soak.arazzo.yaml"
+    ).read_text(encoding="utf-8")
     missing = client.get("/arazzo/other.yaml")
     assert missing.status_code == 404
     assert missing.json()["detail"].startswith("No Arazzo file other.yaml.")
@@ -154,5 +159,5 @@ def test_the_contract_is_served_as_committed(client: TestClient) -> None:
     assert response.headers["content-type"].startswith("application/yaml")
     assert response.text == contract_text()
     title = client.get("/openapi.json").json()["info"]["title"]
-    assert title == "Thermostat bench API"
+    assert title == "Thermostat API"
     assert client.get("/docs").status_code == 200

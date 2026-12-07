@@ -76,7 +76,7 @@ def test_walk_starts_with_the_run_script() -> None:
     )
     assert (second.caller, second.plan, second.step_id) == (
         "Test runner",
-        "daily-check.arazzo.yaml",
+        "knilb-plan-temperature-check.arazzo.yaml",
         "read-status",
     )
     with pytest.raises(ValueError):
@@ -93,7 +93,7 @@ def test_the_page() -> None:
     assert "<code>PUT /simulator/run</code>" in current
     assert "worked through" not in current and "Try another run" in current
     assert '<a href="/" aria-current="page">How it works</a>' in current
-    assert '<a href="/openapi.yaml">thermostat-bench-openapi.yaml</a>' in current
+    assert '<a href="/openapi.yaml">thermostat.openapi.yaml</a>' in current
     assert "Knilb" not in current
     sweep = explain.plan_named("setpoint-sweep")
     first = explain.page(1, 3, sweep)
@@ -106,7 +106,7 @@ def test_the_page() -> None:
     assert "<h3>What the simulator keeps</h3>" in preview
     assert "the length of the series the charts below draw" in preview
     assert 'href="/?preview=1&amp;plan=setpoint-sweep" aria-current="page"' in first
-    assert 'href="/arazzo/setpoint-sweep.arazzo.yaml"' in first
+    assert 'href="/arazzo/knilb-plan-setpoint-sweep.arazzo.yaml"' in first
     last = explain.page(RUNS, 3)
     assert f'aria-disabled="true">Run {RUNS} &rarr;</span>' in last
     assert "Knilb" not in explain.svg(1)
@@ -168,10 +168,10 @@ def test_the_worked_readings_are_what_the_plans_read() -> None:
     for run in (1, 2, RUNS):
         read = {p.case: explain.readings(run, p.file) for p in plans()}
         expected = [
-            read["Daily check"][0],
+            read["Temperature check"][0],
             read["Setpoint sweep"][0],
             read["Setpoint hold"][4],
-            read["Soak"][5],
+            read["Temperature soak"][5],
         ]
         table = explain._worked_table(run)
         cells = [c.split("</b>")[0] for c in table.split('<td class="out"><b>')[1:]]
@@ -191,13 +191,16 @@ def test_the_charts() -> None:
 
 
 def test_plan_named() -> None:
-    assert explain.plan_named("soak").file == "soak.arazzo.yaml"
+    assert (
+        explain.plan_named("temperature-soak").file
+        == "knilb-plan-temperature-soak.arazzo.yaml"
+    )
     with pytest.raises(KeyError):
         explain.plan_named("other")
 
 
 @pytest.mark.parametrize(
-    "name", ["daily-check", "setpoint-sweep", "setpoint-hold", "soak"]
+    "name", ["temperature-check", "setpoint-sweep", "setpoint-hold", "temperature-soak"]
 )
 def test_every_plan_draws(name: str) -> None:
     image = explain.plan_svg(7, explain.plan_named(name))

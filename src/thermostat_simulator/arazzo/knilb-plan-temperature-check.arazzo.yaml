@@ -1,24 +1,24 @@
-# The daily check: is the thermostat online, and is the room in range?
+# The temperature check: is the thermostat online, and is the room in range?
 #
 # One case, read once per run. Its setup checks the thermostat is online and
 # resets it with POST /reset, back to the default setpoint, 21 °C. Its temperature
 # read then gives that run's reading, which drifts slowly warmer over the runs.
 #
-# sourceDescriptions[0].url points at the Thermostat bench API in this
+# sourceDescriptions[0].url points at the Thermostat API in this
 # repository. Before importing the file into Knilb, replace it with the address
 # of your own copy of that specification in Knilb (see the README).
 arazzo: 1.0.1
 info:
-  title: Thermostat daily check
+  title: Thermostat temperature check
   summary: Check the thermostat is online and the room reads from 20 to 24 °C
   version: 1.0.0
 sourceDescriptions:
   - name: thermostat
-    url: ../openapi/thermostat-bench-openapi.yaml
+    url: ../openapi/thermostat.openapi.yaml
     type: openapi
 workflows:
-  - workflowId: daily-check
-    summary: Daily check
+  - workflowId: temperature-check
+    summary: Temperature check
     description: Check the thermostat is online and reset it, then check the room temperature is from 20 to 24 °C.
     dependsOn: [reset-thermostat]
     steps:

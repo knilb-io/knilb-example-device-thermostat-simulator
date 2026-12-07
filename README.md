@@ -2,13 +2,13 @@
 
 > This repository is an example. It shows one way to build a simulated device for Knilb. It is not a finished product, it is not maintained on a schedule, and it may change or be archived without notice. Fork it and adapt it to your bench.
 
-This is demonstration code for the [Knilb](https://www.knilb.com) test platform: a simulated bench thermostat that answers over HTTP with readings from a fixed equation. Every run of a test plan against it reads the same values as the same run did last time, so a series of runs builds the same history every time you repeat it. No hardware is needed. It is not on PyPI; the wheel is attached to each GitHub Release.
+This is demonstration code for the [Knilb](https://www.knilb.com) test platform: a simulated thermostat that answers over HTTP with readings from a fixed equation. Every run of a test plan against it reads the same values as the same run did last time, so a series of runs builds the same history every time you repeat it. No hardware is needed. It is not on PyPI; the wheel is attached to each GitHub Release.
 
 The repository holds four things:
 
 - **The simulator**, `thermostat-simulator`, a small FastAPI service.
-- **The Thermostat bench API**, [`thermostat-bench-openapi.yaml`](src/thermostat_simulator/openapi/thermostat-bench-openapi.yaml) (OpenAPI 3.1): two reads, a setpoint and a reset. This file is the source of truth. The simulator serves it unchanged, and a test fails if the simulator's routes would describe anything different.
-- **Four Arazzo files** in [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), each one a Knilb test plan: a daily check, a setpoint sweep, a setpoint hold and a soak. They ship with the simulator, which serves them at `/arazzo/<file>` and draws its explanation page from them.
+- **The Thermostat API**, [`thermostat.openapi.yaml`](src/thermostat_simulator/openapi/thermostat.openapi.yaml) (OpenAPI 3.1): two reads, a setpoint and a reset. This file is the source of truth. The simulator serves it unchanged, and a test fails if the simulator's routes would describe anything different.
+- **Four Arazzo files** in [`src/thermostat_simulator/arazzo/`](src/thermostat_simulator/arazzo/), each one a Knilb test plan: a temperature check, a setpoint sweep, a setpoint hold and a temperature soak. They ship with the simulator, which serves them at `/arazzo/<file>` and draws its explanation page from them.
 - **This README.**
 
 Contents: [Try it](#try-it) · [Theory of operation](#theory-of-operation) · [The readings](#the-readings) · [API](#api) · [Simulator controls](#simulator-controls) · [Knilb set-up](#knilb-set-up) · [Install on a Raspberry Pi](#install-on-a-raspberry-pi) · [Configuration](#configuration) · [Development](#development)
@@ -65,10 +65,10 @@ Each plan's calls come only from its Arazzo file. Here is run 1 of the setpoint 
 
 | File | Its one case |
 |---|---|
-| [`daily-check.arazzo.yaml`](src/thermostat_simulator/arazzo/daily-check.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then `GET /temperature`, 20 to 24 °C |
-| [`setpoint-sweep.arazzo.yaml`](src/thermostat_simulator/arazzo/setpoint-sweep.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then nine sequence clauses, 17 to 25 °C: `POST /setpoint`, then `GET /temperature` within 2.5 °C of it |
-| [`setpoint-hold.arazzo.yaml`](src/thermostat_simulator/arazzo/setpoint-hold.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then five sequence clauses: `POST /setpoint` 23 °C, then `GET /temperature` within 2.5 °C of it |
-| [`soak.arazzo.yaml`](src/thermostat_simulator/arazzo/soak.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then six sequence clauses of `GET /temperature`, 20 to 24 °C |
+| [`knilb-plan-temperature-check.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-temperature-check.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then `GET /temperature`, 20 to 24 °C |
+| [`knilb-plan-setpoint-sweep.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-setpoint-sweep.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then nine sequence clauses, 17 to 25 °C: `POST /setpoint`, then `GET /temperature` within 2.5 °C of it |
+| [`knilb-plan-setpoint-hold.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-setpoint-hold.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then five sequence clauses: `POST /setpoint` 23 °C, then `GET /temperature` within 2.5 °C of it |
+| [`knilb-plan-temperature-soak.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-temperature-soak.arazzo.yaml) | Setup `GET /status` and `POST /reset`, then six sequence clauses of `GET /temperature`, 20 to 24 °C |
 
 The page at `/` opens on a thermostat showing the room temperature and setpoint; its arrows step the setpoint to show what the room would read there, without changing the simulator. The first tab, How it works, links the OpenAPI file and shows the API's routes and the simulator's own controls with curl calls to try, the equation worked through for the run, and every plan's chart, with the run shown in blue and the other runs in gray behind it. Buttons above the charts step to the run before or after, again without changing the simulator, and keep the page at the charts. Then one tab per plan, with the same buttons: its calls, its chart and a table of every step, with the file's success criteria, the answer and the result. `/theory-of-operation.svg?run=<n>` is the image above for any run.
 
@@ -78,11 +78,11 @@ The page at `/` opens on a thermostat showing the room temperature and setpoint;
 ```calls
 # Run script
  1  PUT /simulator/run {"run": 1}      -> {"run": 1, "setpoint": 21.0, "read": 0}   [setpoint 21, read 0]
-# daily-check.arazzo.yaml
+# knilb-plan-temperature-check.arazzo.yaml
  2  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 21, read 0]
  3  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, read 0]
  4  GET /temperature                   -> {"celsius": 21.2}   [setpoint 21, read 1]
-# setpoint-sweep.arazzo.yaml
+# knilb-plan-setpoint-sweep.arazzo.yaml
  5  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 21, read 1]
  6  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, read 0]
  7  POST /setpoint {"celsius": 17}     -> {"celsius": 17.0}   [setpoint 17, read 0]
@@ -103,7 +103,7 @@ The page at `/` opens on a thermostat showing the room temperature and setpoint;
 22  GET /temperature                   -> {"celsius": 23.7}   [setpoint 24, read 1]
 23  POST /setpoint {"celsius": 25}     -> {"celsius": 25.0}   [setpoint 25, read 0]
 24  GET /temperature                   -> {"celsius": 24.3}   [setpoint 25, read 1]
-# setpoint-hold.arazzo.yaml
+# knilb-plan-setpoint-hold.arazzo.yaml
 25  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 25, read 1]
 26  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, read 0]
 27  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 0]
@@ -116,7 +116,7 @@ The page at `/` opens on a thermostat showing the room temperature and setpoint;
 34  GET /temperature                   -> {"celsius": 23.4}   [setpoint 23, read 4]
 35  POST /setpoint {"celsius": 23}     -> {"celsius": 23.0}   [setpoint 23, read 4]
 36  GET /temperature                   -> {"celsius": 23.4}   [setpoint 23, read 5]
-# soak.arazzo.yaml
+# knilb-plan-temperature-soak.arazzo.yaml
 37  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 23, read 5]
 38  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, read 0]
 39  GET /temperature                   -> {"celsius": 21.2}   [setpoint 21, read 1]
@@ -137,9 +137,9 @@ On run 1, the plans read:
 |---|---|
 | Setpoint sweep, 17 to 25 °C | 18.2, 18.8, 19.5, 20.3, 21.2, 22.2, 23.0, 23.7, 24.3 |
 | Setpoint hold, 23 °C | 23.0, 23.2, 23.3, 23.4, 23.4 |
-| Soak, 21 °C | 21.2, 21.4, 21.5, 21.6, 21.7, 21.7 |
+| Temperature soak, 21 °C | 21.2, 21.4, 21.5, 21.6, 21.7, 21.7 |
 
-`thermostat-simulator readings` prints the reading for every run, with `--setpoint` (repeatable) and `--read`. The first read at 21 °C, as the daily check reads it, and at the sweep's two ends:
+`thermostat-simulator readings` prints the reading for every run, with `--setpoint` (repeatable) and `--read`. The first read at 21 °C, as the temperature check reads it, and at the sweep's two ends:
 
 ```text
 run  21    17    25
@@ -189,7 +189,7 @@ Every plan passes on every run. The equation is in [`readings.py`](src/thermosta
 
 ## API
 
-The Thermostat bench API, as [`thermostat-bench-openapi.yaml`](src/thermostat_simulator/openapi/thermostat-bench-openapi.yaml) describes it. No authentication: bench LAN only. The running service also serves the file at `/openapi.yaml`, and as JSON at `/openapi.json`.
+The Thermostat API, as [`thermostat.openapi.yaml`](src/thermostat_simulator/openapi/thermostat.openapi.yaml) describes it. No authentication: bench LAN only. The running service also serves the file at `/openapi.yaml`, and as JSON at `/openapi.json`.
 
 | Operation | Request | Response |
 |---|---|---|
@@ -202,7 +202,7 @@ Every error has the same body, one sentence saying what to do: `{"detail": "..."
 
 ## Simulator controls
 
-These endpoints belong to the simulator itself, not the Thermostat bench API, so the YAML doesn't list them and no test plan calls them.
+These endpoints belong to the simulator itself, not the Thermostat API, so the YAML doesn't list them and no test plan calls them.
 
 The simulator keeps three values in memory, in its one process, and writes nothing to disk:
 
@@ -224,8 +224,8 @@ The page at `/` never changes them: `?preview=` and `?setpoint=` only change wha
 
 ## Knilb set-up
 
-1. **Import the specification.** `thermostat-simulator export -o knilb-files` writes the files Knilb needs: the OpenAPI file in `openapi/` and the four Arazzo files in `arazzo/`. It never overwrites a file. Import `openapi/thermostat-bench-openapi.yaml` as an interface specification.
-2. **Register the device.** Register a device at the simulator's address, `http://<host>:8000` (exact, no trailing slash), and add the Thermostat bench API to it.
+1. **Import the specification.** `thermostat-simulator export -o knilb-files` writes the files Knilb needs: the OpenAPI file in `openapi/` and the four Arazzo files in `arazzo/`. It never overwrites a file. Import `openapi/thermostat.openapi.yaml` as an interface specification.
+2. **Register the device.** Register a device at the simulator's address, `http://<host>:8000` (exact, no trailing slash), and add the Thermostat API to it.
 3. **Point the Arazzo files at your specification.** In each of the four files in `arazzo/`, `sourceDescriptions[0].url` points at the exported OpenAPI file. Knilb needs the address of your own copy instead: on the specification's page, copy the **URL** line and paste it in as the `url`.
 4. **Create the plans.** For each file, go to **Plans**, choose **New Plan**, then *"From an Arazzo file"*, pick the file and save. Knilb makes one plan per file, each starting with the Setup clause *Thermostat is online and reset*. See Knilb's [Create a plan from an Arazzo file](https://docs.knilb.com/how-to/create-a-plan-from-an-arazzo-file/).
 5. **Deploy and run.** Create a deployment with one of the plans, cast the `thermostat` role onto the simulator device, and assign it to the machine that runs `knilb run` (see Knilb's [Run tests](https://docs.knilb.com/how-to/run-tests/)). For a series, run [`examples/run-series.sh`](examples/run-series.sh) on that machine. For each run, 1 to 40, it sets the run on the simulator, then calls `knilb run`:
@@ -240,10 +240,10 @@ The four plans:
 
 | File | Plan | Case and clauses |
 |---|---|---|
-| [`daily-check.arazzo.yaml`](src/thermostat_simulator/arazzo/daily-check.arazzo.yaml) | *Thermostat daily check* | *Daily check*: read the status (`online` is true), then the temperature (20 to 24 °C) |
-| [`setpoint-sweep.arazzo.yaml`](src/thermostat_simulator/arazzo/setpoint-sweep.arazzo.yaml) | *Thermostat setpoint sweep* | *Setpoint sweep*: a setup that reads the status, then nine sequence clauses, 17 to 25 °C, each sending its setpoint and checking the reading is within 2.5 °C of it |
-| [`setpoint-hold.arazzo.yaml`](src/thermostat_simulator/arazzo/setpoint-hold.arazzo.yaml) | *Thermostat setpoint hold* | *Setpoint hold*: a setup that reads the status, then five sequence clauses, each sending 23 °C and checking the reading is within 2.5 °C of it |
-| [`soak.arazzo.yaml`](src/thermostat_simulator/arazzo/soak.arazzo.yaml) | *Thermostat soak* | *Soak*: a setup that reads the status, then six sequence clauses that only read the temperature (20 to 24 °C) |
+| [`knilb-plan-temperature-check.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-temperature-check.arazzo.yaml) | *Thermostat temperature check* | *Temperature check*: read the status (`online` is true), then the temperature (20 to 24 °C) |
+| [`knilb-plan-setpoint-sweep.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-setpoint-sweep.arazzo.yaml) | *Thermostat setpoint sweep* | *Setpoint sweep*: a setup that reads the status, then nine sequence clauses, 17 to 25 °C, each sending its setpoint and checking the reading is within 2.5 °C of it |
+| [`knilb-plan-setpoint-hold.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-setpoint-hold.arazzo.yaml) | *Thermostat setpoint hold* | *Setpoint hold*: a setup that reads the status, then five sequence clauses, each sending 23 °C and checking the reading is within 2.5 °C of it |
+| [`knilb-plan-temperature-soak.arazzo.yaml`](src/thermostat_simulator/arazzo/knilb-plan-temperature-soak.arazzo.yaml) | *Thermostat temperature soak* | *Temperature soak*: a setup that reads the status, then six sequence clauses that only read the temperature (20 to 24 °C) |
 
 ## Install on a Raspberry Pi
 
@@ -323,7 +323,7 @@ src/thermostat_simulator/
   api.py           the FastAPI app and its models
   cli.py           the thermostat-simulator command
   config.py        the settings
-  openapi/         the Thermostat bench API
+  openapi/         the Thermostat API
   arazzo/          the four test plans
   page/            the theory of operation page and images, drawn from arazzo/
 examples/          a run script to start from
