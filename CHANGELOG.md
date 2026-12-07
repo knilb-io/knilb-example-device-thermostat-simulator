@@ -1,6 +1,14 @@
 # CHANGELOG
 
 
+## v0.6.0 (2026-12-07)
+
+### Features
+
+- Add an export command for the OpenAPI and Arazzo files
+  ([`5638c09`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/5638c0929fd4e896d9253ce060482c26c507f6d6))
+
+
 ## v0.5.0 (2026-12-07)
 
 ### Features
