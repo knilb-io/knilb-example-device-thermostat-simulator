@@ -195,7 +195,7 @@ def test_each_soak_clause_only_reads() -> None:
 
 
 def put_run(client: TestClient, run: int) -> None:
-    assert client.put("/simulator/run", json={"run": run}).status_code == 200
+    assert client.put("/simulator", json={"run": run}).status_code == 200
 
 
 def test_every_plan_passes_on_every_run(client: TestClient) -> None:

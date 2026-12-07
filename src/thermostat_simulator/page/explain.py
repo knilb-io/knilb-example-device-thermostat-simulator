@@ -97,7 +97,7 @@ def _walk(run: int) -> tuple[Call, ...]:
             "",
             "",
             "",
-            f'PUT /simulator/run {{"run": {run}}}',
+            f'PUT /simulator {{"run": {run}}}',
             json.dumps({"run": run, "setpoint": 21.0, "count": 0}),
             state.setpoint,
             state.count,
@@ -393,7 +393,7 @@ def _sequence(run: int) -> list[str]:
             SIM_X,
             250,
             "1. Set the run",
-            f'PUT /simulator/run {{"run": {run}}}',
+            f'PUT /simulator {{"run": {run}}}',
         ),
         (SCRIPT_X, RUNNER_X, 300, f"2. Start run {run}", "of the deployment"),
         (RUNNER_X, SIM_X, 350, "3. The plan's calls", "in its file's order"),
@@ -932,10 +932,11 @@ def _control_operations(current: int) -> list[_Operation]:
         ),
         _Operation(
             "PUT",
-            "/simulator/run",
-            "Go to a run",
-            f"Goes to that run, puts the setpoint back to {DEFAULT_SETPOINT:g} °C "
-            "and the count to 0.",
+            "/simulator",
+            "Set the run",
+            "Goes to the start of that run: the setpoint goes back to "
+            f"{DEFAULT_SETPOINT:g} °C and the count to 0. Send only the run; during a "
+            "run, POST /setpoint changes the setpoint.",
             None,
             {"run": current},
             (
@@ -944,8 +945,8 @@ def _control_operations(current: int) -> list[_Operation]:
                     "422",
                     f"The run is missing or not 1 to {RUNS}",
                     {
-                        "detail": "The run must be a JSON object with run, a whole "
-                        f"number from 1 to {RUNS}."
+                        "detail": "Send a JSON object with only run, a whole number "
+                        f"from 1 to {RUNS}."
                     },
                 ),
             ),
@@ -1039,7 +1040,7 @@ def _how_it_works(view: View, base_url: str) -> str:
     answer = reading(current, DEFAULT_SETPOINT, 1)
     base_url = escape(base_url)  # it comes from the request's Host header
     put = (
-        f"curl -X PUT {base_url}/simulator/run "
+        f"curl -X PUT {base_url}/simulator "
         f"-H 'Content-Type: application/json' -d '{{\"run\": {current}}}'"
     )
     names = ", ".join(escape(p.case) for p in plans())
@@ -1060,15 +1061,15 @@ curl {base_url}/temperature     # {{"celsius": {answer}}}, every time</code></pr
 disk, so a restart goes back to run 1. <code>GET /simulator</code> shows them.</p>
 <table>
 <tr><th>Value</th><th>Starts at</th><th>Changed by</th><th>Goes back when</th></tr>
-<tr><td>Run</td><td>1</td><td><code>PUT /simulator/run</code>, from 1 to {RUNS}:
+<tr><td>Run</td><td>1</td><td><code>PUT /simulator</code>, from 1 to {RUNS}:
 the length of the series the charts below draw. Any other run gets a 422.</td>
 <td>The simulator restarts</td></tr>
 <tr><td>Setpoint</td><td>{DEFAULT_SETPOINT:g} °C</td>
 <td><code>POST /setpoint</code></td>
-<td><code>POST /reset</code> or <code>PUT /simulator/run</code></td></tr>
+<td><code>POST /reset</code> or <code>PUT /simulator</code></td></tr>
 <tr><td>Count</td><td>0</td><td>Each <code>GET /temperature</code> adds 1</td>
 <td>The setpoint changes to a new value, <code>POST /reset</code> or
-<code>PUT /simulator/run</code></td></tr>
+<code>PUT /simulator</code></td></tr>
 </table>
 <p>This page never changes them. Its run buttons (<code>?preview=</code>) and the
 thermostat's arrows (<code>?setpoint=</code>) only change what the page shows.</p>

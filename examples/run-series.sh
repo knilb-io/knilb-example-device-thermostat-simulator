@@ -14,7 +14,7 @@ last=${3:-40}
 
 while [ "$run" -le "$last" ]; do
   echo "Run $run of $last"
-  curl -sSf -o /dev/null -X PUT "$simulator/simulator/run" \
+  curl -sSf -o /dev/null -X PUT "$simulator/simulator" \
     -H 'Content-Type: application/json' -d "{\"run\": $run}"
   knilb run
   run=$((run + 1))

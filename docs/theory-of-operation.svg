@@ -20,7 +20,7 @@
 <text x="790" y="195" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="middle">answers each call</text>
 <line x1="790" y1="204" x2="790" y2="472" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>
 <text x="122" y="228" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a" text-anchor="start">1. Set the run</text>
-<text x="122" y="242" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="400" fill="#1a1a1a" text-anchor="start">PUT /simulator/run {&quot;run&quot;: 1}</text>
+<text x="122" y="242" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="400" fill="#1a1a1a" text-anchor="start">PUT /simulator {&quot;run&quot;: 1}</text>
 <line x1="110" y1="250" x2="790" y2="250" stroke="#0f6e56" stroke-width="1.5"/><path d="M782 245 L790 250 L782 255" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
 <text x="122" y="278" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1a1a1a" text-anchor="start">2. Start run 1</text>
 <text x="122" y="292" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">of the deployment</text>

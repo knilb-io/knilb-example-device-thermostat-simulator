@@ -3,7 +3,7 @@
 A reading depends on three things, and nothing else:
 
 - **The run**, 1 to :data:`RUNS`, which the run script sets with
-  ``PUT /simulator/run`` before each run of the deployment. Over the runs the
+  ``PUT /simulator`` before each run of the deployment. Over the runs the
   room drifts slowly warmer, with a small wobble, levelling off about 1.2 °C up.
 - **The setpoint.** The further it is from the room's 21 °C, the further the
   reading falls short of it, so in a sweep the ends read furthest from their

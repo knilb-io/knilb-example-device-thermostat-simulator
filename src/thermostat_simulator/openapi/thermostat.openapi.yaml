@@ -2,7 +2,7 @@
 #
 # thermostat-simulator serves this file unchanged at /openapi.yaml, and the contract
 # test fails when the FastAPI routes would generate different paths or schemas.
-# The simulator's own controls (GET /simulator and PUT /simulator/run) and its
+# The simulator's own controls (GET /simulator and PUT /simulator) and its
 # explanation page (GET /) are not part of this API and are not listed here.
 openapi: 3.1.0
 info:

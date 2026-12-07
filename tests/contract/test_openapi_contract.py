@@ -64,6 +64,6 @@ def test_responses_match_the_schemas(client: TestClient) -> None:
     check("Setpoint", client.post("/setpoint", json={"celsius": 19.5}).json())
     check("Setpoint", client.post("/reset").json())
     for run in range(1, RUNS + 1):
-        client.put("/simulator/run", json={"run": run})
+        client.put("/simulator", json={"run": run})
         check("Status", client.get("/status").json())
         check("Temperature", client.get("/temperature").json())

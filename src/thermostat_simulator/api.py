@@ -5,7 +5,7 @@ it unchanged at ``/openapi.yaml`` (and as JSON at ``/openapi.json``, which ``/do
 reads), and the contract test fails if the routes and models below would generate
 anything different.
 
-The simulator's controls, ``GET /simulator`` and ``PUT /simulator/run``, are not
+The simulator's controls, ``GET /simulator`` and ``PUT /simulator``, are not
 part of the Thermostat API. They are left out of the contract on purpose: a
 test plan reads the thermostat, and the run script sets the run before each run
 of the deployment. The page at ``/`` explains the whole arrangement for the
@@ -36,7 +36,7 @@ SETPOINT_ERROR = (
     f"The setpoint must be a JSON object with celsius, a number from "
     f"{MIN_SETPOINT:g} to {MAX_SETPOINT:g}."
 )
-RUN_ERROR = f"The run must be a JSON object with run, a whole number from 1 to {RUNS}."
+RUN_ERROR = f"Send a JSON object with only run, a whole number from 1 to {RUNS}."
 PREVIEW_ERROR = (
     f"The run to preview must be a whole number from 1 to {RUNS}, and the "
     f"setpoint a number from {MIN_SETPOINT:g} to {MAX_SETPOINT:g}."
@@ -149,7 +149,7 @@ def create_app(thermostat: Thermostat | None = None) -> FastAPI:
     async def invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
         detail = {
             "/setpoint": SETPOINT_ERROR,
-            "/simulator/run": RUN_ERROR,
+            "/simulator": RUN_ERROR,
         }.get(request.url.path, PREVIEW_ERROR)
         return JSONResponse({"detail": detail}, status_code=422)
 
@@ -209,7 +209,7 @@ def create_app(thermostat: Thermostat | None = None) -> FastAPI:
     def get_simulator() -> SimulatorState:
         return SimulatorState.of(thermostat.state())
 
-    @app.put("/simulator/run", include_in_schema=False)
+    @app.put("/simulator", include_in_schema=False)
     def set_run(run: Run) -> SimulatorState:
         return SimulatorState.of(thermostat.set_run(run.run))
 

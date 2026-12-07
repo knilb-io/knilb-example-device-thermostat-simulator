@@ -55,7 +55,7 @@ def test_a_bad_setpoint_is_refused(client: TestClient) -> None:
 
 def test_set_run(client: TestClient) -> None:
     client.post("/setpoint", json={"celsius": 25})
-    response = client.put("/simulator/run", json={"run": 7})
+    response = client.put("/simulator", json={"run": 7})
     assert response.status_code == 200
     assert response.json() == {
         "run": 7,
@@ -66,19 +66,26 @@ def test_set_run(client: TestClient) -> None:
 
 
 def test_a_bad_run_is_refused(client: TestClient) -> None:
-    client.put("/simulator/run", json={"run": 3})
-    for body in ({"run": 0}, {"run": RUNS + 1}, {"run": "2"}, {"run": 2.5}, {}):
-        response = client.put("/simulator/run", json=body)
+    client.put("/simulator", json={"run": 3})
+    for body in (
+        {"run": 0},
+        {"run": RUNS + 1},
+        {"run": "2"},
+        {"run": 2.5},
+        {"run": 2, "setpoint": 19},
+        {},
+    ):
+        response = client.put("/simulator", json=body)
         assert response.status_code == 422, body
         assert response.json() == {
-            "detail": f"The run must be a JSON object with run, "
+            "detail": "Send a JSON object with only run, "
             f"a whole number from 1 to {RUNS}."
         }
     assert state(client)["run"] == 3
 
 
 def test_the_page_shows_the_current_run(client: TestClient) -> None:
-    client.put("/simulator/run", json={"run": 4})
+    client.put("/simulator", json={"run": 4})
     response = client.get("/")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
@@ -145,7 +152,7 @@ def test_the_arazzo_files_are_served(client: TestClient) -> None:
 
 
 def test_the_image(client: TestClient) -> None:
-    client.put("/simulator/run", json={"run": 2})
+    client.put("/simulator", json={"run": 2})
     response = client.get("/theory-of-operation.svg")
     assert response.status_code == 200
     assert response.headers["content-type"] == "image/svg+xml"

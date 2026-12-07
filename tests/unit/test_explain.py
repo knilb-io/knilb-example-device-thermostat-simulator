@@ -72,7 +72,7 @@ def test_walk_starts_with_the_run_script() -> None:
     first, second = explain.walk(5)[:2]
     assert (first.caller, first.request) == (
         "Run script",
-        'PUT /simulator/run {"run": 5}',
+        'PUT /simulator {"run": 5}',
     )
     assert (second.caller, second.plan, second.step_id) == (
         "Test runner",
@@ -94,7 +94,7 @@ def test_the_page() -> None:
     assert '<a class="button" href="/?preview=4#runs">Run 4 &rarr;</a>' in current
     assert "How a run works" not in current
     assert "OF 40" not in current
-    assert "<code>PUT /simulator/run</code>" in current
+    assert "<code>PUT /simulator</code>" in current
     assert "worked through" not in current and "Try another run" in current
     assert '<a href="/" aria-current="page">How it works</a>' in current
     assert '<a href="/openapi.yaml">thermostat.openapi.yaml</a>' in current
@@ -152,7 +152,7 @@ def test_the_api_is_the_contract_then_the_controls() -> None:
         ("get", "/temperature"),
         ("post", "/setpoint"),
         ("get", "/simulator"),
-        ("put", "/simulator/run"),
+        ("put", "/simulator"),
     ):
         assert f'<details class="op {method}">' in api
         assert f'<code class="path">{path}</code>' in api

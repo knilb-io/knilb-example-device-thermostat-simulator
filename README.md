@@ -28,7 +28,7 @@ python3 -m venv .venv
 ```bash
 curl -s localhost:8000/status                       # {"online":true,"firmware_version":"2.4.1"}
 curl -s localhost:8000/temperature                  # run 1: {"celsius":21.2}
-curl -s -X PUT localhost:8000/simulator/run -H 'Content-Type: application/json' -d '{"run": 2}'
+curl -s -X PUT localhost:8000/simulator -H 'Content-Type: application/json' -d '{"run": 2}'
 curl -s localhost:8000/temperature                  # run 2: {"celsius":21.2}
 ```
 
@@ -42,7 +42,7 @@ To put the simulator on another machine, such as a Raspberry Pi, install it and 
 
 In Knilb a deployment runs one plan, and each Arazzo file here is one plan. A run is one `knilb run` of the deployment. Three parties take part, and each has one job:
 
-- **The run script** is yours, outside the simulator: a shell script, a CI job or a cron entry. [`examples/run-series.sh`](examples/run-series.sh) is one to start from. Before each `knilb run`, it tells the simulator which run this is, 1 to 40, with `PUT /simulator/run {"run": n}`. It is the only caller of the simulator's controls.
+- **The run script** is yours, outside the simulator: a shell script, a CI job or a cron entry. [`examples/run-series.sh`](examples/run-series.sh) is one to start from. Before each `knilb run`, it tells the simulator which run this is, 1 to 40, with `PUT /simulator {"run": n}`. It is the only caller of the simulator's controls.
 - **The test runner**, `knilb run` on the machine the deployment is assigned to, makes the calls the plan's [Arazzo file](src/thermostat_simulator/arazzo/) lists, in file order, and checks each answer against the step's success criteria. It knows nothing of the run number and never calls the controls, so the plan would run unchanged against real hardware.
 - **The simulator** answers each call. Every temperature comes from one equation of three numbers, so run n of a plan reads the same values every time the series is repeated.
 
@@ -79,7 +79,7 @@ The page at `/` opens on a thermostat showing the room temperature and setpoint;
 
 ```calls
 # Run script
- 1  PUT /simulator/run {"run": 1}      -> {"run": 1, "setpoint": 21.0, "count": 0}   [setpoint 21, count 0]
+ 1  PUT /simulator {"run": 1}          -> {"run": 1, "setpoint": 21.0, "count": 0}   [setpoint 21, count 0]
 # knilb-plan-temperature-check.arazzo.yaml
  2  GET /status                        -> {"online": true, "firmware_version": "2.4.1"}   [setpoint 21, count 0]
  3  POST /reset                        -> {"celsius": 21.0}   [setpoint 21, count 0]
@@ -210,16 +210,16 @@ The simulator keeps three values in memory, in its one process, and writes nothi
 
 | Value | Starts at | Changed by | Goes back when |
 |---|---|---|---|
-| Run | 1 | `PUT /simulator/run`, from 1 to 40: the length of the series the page's charts draw. Any other run gets a 422 | The simulator restarts |
-| Setpoint | 21 °C | `POST /setpoint` | `POST /reset` or `PUT /simulator/run` |
-| Count | 0 | Each `GET /temperature` adds 1 | The setpoint changes to a new value, `POST /reset` or `PUT /simulator/run` |
+| Run | 1 | `PUT /simulator`, from 1 to 40: the length of the series the page's charts draw. Any other run gets a 422 | The simulator restarts |
+| Setpoint | 21 °C | `POST /setpoint` | `POST /reset` or `PUT /simulator` |
+| Count | 0 | Each `GET /temperature` adds 1 | The setpoint changes to a new value, `POST /reset` or `PUT /simulator` |
 
 The page at `/` never changes them: `?preview=` and `?setpoint=` only change what it shows.
 
 | Request | Does |
 |---|---|
 | `GET /simulator` | Shows the state: `{"run": 3, "setpoint": 21.0, "count": 2}`, where `count` is how many times the temperature has been read at the current setpoint |
-| `PUT /simulator/run` with `{"run": 3}` | Goes to that run, puts the setpoint back to 21 °C and the count to 0, and returns the state. 422 unless `run` is a whole number from 1 to 40 |
+| `PUT /simulator` with `{"run": 3}` | Goes to the start of that run, with the setpoint back to 21 °C and the count to 0, and returns the state. 422 unless the body is only `run`, a whole number from 1 to 40 |
 | `GET /` | The theory of operation page for the current run. `?preview=<n>` shows another run's charts and readings and `?setpoint=<celsius>` the thermostat at another setpoint, neither changing the simulator; `?plan=<name>` opens that plan's tab instead of How it works |
 | `GET /theory-of-operation.svg` | The page's image on its own; `?run=<n>` draws another run |
 | `GET /arazzo/<file>` | One of the four Arazzo files, as packaged |

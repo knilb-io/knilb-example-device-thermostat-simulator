@@ -38,7 +38,7 @@ def test_sets_each_run_before_starting_it(stand_ins: Path) -> None:
     assert code == 0
     assert len(log) == 80
     for run, (put, start) in enumerate(zip(log[::2], log[1::2], strict=True), 1):
-        assert "-X PUT http://localhost:8000/simulator/run" in put
+        assert "-X PUT http://localhost:8000/simulator " in put
         assert put.endswith(f'-d {{"run": {run}}}')
         assert start == "knilb run"
 
@@ -47,7 +47,7 @@ def test_takes_the_simulator_and_the_runs(stand_ins: Path) -> None:
     code, log = run_series(stand_ins, "http://bench:8100", "7", "8")
     assert code == 0
     assert len(log) == 4
-    assert "http://bench:8100/simulator/run" in log[0]
+    assert "http://bench:8100/simulator " in log[0]
     assert log[0].endswith('{"run": 7}') and log[2].endswith('{"run": 8}')
 
 
