@@ -1,6 +1,23 @@
 # CHANGELOG
 
 
+## v0.9.0 (2026-12-07)
+
+### Bug Fixes
+
+- Show the equation on the page in a code block
+  ([`3c0cf46`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/3c0cf4694ce9e9b991811cd201bea59bb881b115))
+
+### Features
+
+- Set the run with PUT /simulator
+  ([`28f01ee`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/28f01eedf1ddb11900dd1a45bb6283476c4ecab1))
+
+### Breaking Changes
+
+- PUT /simulator/run is now PUT /simulator, with the same body.
+
+
 ## v0.8.0 (2026-12-07)
 
 ### Features
