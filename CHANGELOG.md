@@ -1,6 +1,19 @@
 # CHANGELOG
 
 
+## v0.4.0 (2026-12-07)
+
+### Features
+
+- Name the readings command and add an example run script
+  ([`c0f3de5`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/c0f3de5614abc4ae65fa103b8c8948fbe1c1dc3a))
+
+### Breaking Changes
+
+- `thermostat-simulator script` is now `thermostat-simulator readings`, and the module
+  `thermostat_simulator.script` is now `thermostat_simulator.readings`.
+
+
 ## v0.3.0 (2026-12-07)
 
 ### Features
