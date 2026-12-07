@@ -1,7 +1,7 @@
 #!/bin/sh
 # Run one deployment as a series: set the simulator's run, then start the test run.
 #
-#   examples/run-series.sh [--fast] [simulator URL] [first run] [last run]
+#   examples/run-your-deployment-many-times.sh [--fast] [simulator URL] [first run] [last run]
 #
 # The defaults are http://localhost:8000, 1 and 25. The script waits between runs, to
 # stay within the rate limits of the Knilb API; --fast leaves the waits out. It shows

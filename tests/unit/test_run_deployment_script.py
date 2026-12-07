@@ -12,7 +12,7 @@ import pytest
 from tests.conftest import ROOT
 from thermostat_simulator.readings import RUNS
 
-SCRIPT = ROOT / "examples" / "run-series.sh"
+SCRIPT = ROOT / "examples" / "run-your-deployment-many-times.sh"
 STATUS = """
 Account:  someone@example.com (someone)
 
@@ -194,10 +194,14 @@ def test_stops_at_the_first_failure(stand_ins: Path, command: str, calls: int) -
     assert code != 0
     assert len(log) == calls
     assert "Stopped at run 4. To carry on from there:\n" in out
-    assert out.endswith("run-series.sh http://localhost:8000 4 25\n")
+    assert out.endswith(
+        "run-your-deployment-many-times.sh http://localhost:8000 4 25\n"
+    )
 
 
 def test_carrying_on_stays_fast(stand_ins: Path) -> None:
     (stand_ins / "knilb-fails").touch()
     _, out, _ = run_series(stand_ins, "http://localhost:8000", "4", "--fast")
-    assert out.endswith("run-series.sh --fast http://localhost:8000 4 25\n")
+    assert out.endswith(
+        "run-your-deployment-many-times.sh --fast http://localhost:8000 4 25\n"
+    )

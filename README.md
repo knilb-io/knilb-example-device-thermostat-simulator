@@ -42,7 +42,7 @@ To put the simulator on another machine, such as a Raspberry Pi, install it and 
 
 In Knilb a deployment runs one plan, and each Arazzo file here is one plan. A run is one `knilb run` of the deployment. Three parties take part, and each has one job:
 
-- **The run script** is yours, outside the simulator: a shell script, a CI job or a cron entry. [`examples/run-series.sh`](examples/run-series.sh) is one to start from. Before each `knilb run`, it tells the simulator which run this is, 1 to 25, with `PUT /simulator {"run": n}`. It is the only caller of the simulator's controls.
+- **The run script** is yours, outside the simulator: a shell script, a CI job or a cron entry. [`examples/run-your-deployment-many-times.sh`](examples/run-your-deployment-many-times.sh) is one to start from. Before each `knilb run`, it tells the simulator which run this is, 1 to 25, with `PUT /simulator {"run": n}`. It is the only caller of the simulator's controls.
 - **The test runner**, `knilb run` on the machine the deployment is assigned to, makes the calls the plan's [Arazzo file](src/thermostat_simulator/arazzo/) lists, in file order, and checks each answer against the step's success criteria. It knows nothing of the run number and never calls the controls, so the plan would run unchanged against real hardware.
 - **The simulator** answers each call. Every temperature comes from one equation of three numbers, so run n of a plan reads the same values every time the series is repeated.
 
@@ -213,17 +213,22 @@ The page at `/` never changes them: `?preview=` and `?setpoint=` only change wha
 
 1. **Import the specification.** `thermostat-simulator export -o knilb-files` writes the files Knilb needs: the OpenAPI file in `openapi/` and the four Arazzo files in `arazzo/`. It never overwrites a file. Import `openapi/thermostat-simulator.openapi.yaml` as an interface specification.
 2. **Register the device.** Register a device at the simulator's address, `http://<host>:8000` (exact, no trailing slash), and add the Thermostat Simulator API to it.
-3. **Point the Arazzo files at your specification.** In each of the four files in `arazzo/`, `sourceDescriptions[0].url` points at the exported OpenAPI file. Knilb needs the address of your own copy instead: on the specification's page, copy the **URL** line and paste it in as the `url`.
-4. **Create the plans.** For each file, go to **Plans**, choose **New Plan**, then *"From an Arazzo file"*, pick the file and save. Knilb makes one plan per file, each starting with the Setup clause *Thermostat is online and reset*. See Knilb's [Create a plan from an Arazzo file](https://docs.knilb.com/how-to/create-a-plan-from-an-arazzo-file/).
-5. **Deploy and run.** Create a deployment with one of the plans, cast the `thermostat` role onto the simulator device, and assign it to the machine that runs `knilb run` (see Knilb's [Run tests](https://docs.knilb.com/how-to/run-tests/)). For a series, sign in with `knilb auth login` on that machine, then run [`examples/run-series.sh`](examples/run-series.sh) there. For each run, 1 to 25, it sets the run on the simulator, then calls `knilb run`:
+3. **Point the Arazzo files at your specification.** In each of the four files in `arazzo/`, `sourceDescriptions[0].url` points at the exported OpenAPI file. Knilb needs the address of your own copy instead. On the specification's page, use the copy button on the **URL** line, then give that URL to [`examples/update-plans-with-your-specification-url.sh`](examples/update-plans-with-your-specification-url.sh), which sets it in all four files:
 
    ```bash
-   examples/run-series.sh http://<host>:8000
+   examples/update-plans-with-your-specification-url.sh <specification URL> knilb-files
+   ```
+
+4. **Create the plans.** For each file, go to **Plans**, choose **New Plan**, then *"From an Arazzo file"*, pick the file and save. Knilb makes one plan per file, each starting with the Setup clause *Thermostat is online and reset*. See Knilb's [Create a plan from an Arazzo file](https://docs.knilb.com/how-to/create-a-plan-from-an-arazzo-file/).
+5. **Deploy and run.** Create a deployment with one of the plans, cast the `thermostat` role onto the simulator device, and assign it to the machine that runs `knilb run` (see Knilb's [Run tests](https://docs.knilb.com/how-to/run-tests/)). For a series, sign in with `knilb auth login` on that machine, then run [`examples/run-your-deployment-many-times.sh`](examples/run-your-deployment-many-times.sh) there. For each run, 1 to 25, it sets the run on the simulator, then calls `knilb run`:
+
+   ```bash
+   examples/run-your-deployment-many-times.sh http://<host>:8000
    ```
 
    The script shows the deployment's plan and how long the series takes, and asks before it starts. It waits 5 minutes between runs, about 2 hours in all, to stay within the rate limits of the Knilb API. Five minutes is enough for the longest plan, the setpoint sweep. `--fast` leaves the waits out: if the series then reaches the rate limits, some runs may be missing from your results.
 
-   For another plan's series, change the deployment's plan and run the script again. To run part of a series, add the first and last run: `examples/run-series.sh http://<host>:8000 1 3`.
+   For another plan's series, change the deployment's plan and run the script again. To run part of a series, add the first and last run: `examples/run-your-deployment-many-times.sh http://<host>:8000 1 3`.
 
 The four plans:
 
@@ -267,7 +272,9 @@ src/thermostat_simulator/
   openapi/         the Thermostat Simulator API
   arazzo/          the four test plans
   page/            the theory of operation page and images, drawn from arazzo/
-examples/          a run script to start from
+examples/          two scripts for the Knilb set-up above
+  update-plans-with-your-specification-url.sh
+  run-your-deployment-many-times.sh
 docs/              the README's images, and the script that draws them
 tests/             unit/ and contract/
 ```
