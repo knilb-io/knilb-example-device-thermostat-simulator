@@ -1,6 +1,20 @@
 # CHANGELOG
 
 
+## v0.3.0 (2026-12-07)
+
+### Features
+
+- Name the command thermostat-simulator
+  ([`b95a3c6`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/b95a3c65e6b38a6a1f41f65343b1b17dadcb2e10))
+
+### Breaking Changes
+
+- The thermostat-sim command is now thermostat-simulator, the THERMOSTAT_SIM_ variables are now
+  THERMOSTAT_SIMULATOR_, and the systemd unit is now thermostat-simulator@.service, which expects
+  the install in ~/thermostat-simulator.
+
+
 ## v0.2.0 (2026-12-05)
 
 ### Features
