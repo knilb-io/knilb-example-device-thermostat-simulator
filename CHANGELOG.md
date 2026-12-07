@@ -1,6 +1,14 @@
 # CHANGELOG
 
 
+## v0.11.0 (2026-12-07)
+
+### Features
+
+- Add a script to update the plans with your specification URL
+  ([`e0696de`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/e0696dea721fa04a33e9e151a57681522a0369c0))
+
+
 ## v0.10.0 (2026-12-07)
 
 ### Features
