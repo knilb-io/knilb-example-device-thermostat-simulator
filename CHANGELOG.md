@@ -1,6 +1,14 @@
 # CHANGELOG
 
 
+## v0.12.0 (2026-12-08)
+
+### Features
+
+- Add a fan with airflow readings and six more test plans
+  ([`2f52009`](https://github.com/knilb-io/knilb-example-device-thermostat-simulator/commit/2f520093b9fa8b7d983389da9cd459499ab9d616))
+
+
 ## v0.11.0 (2026-12-07)
 
 ### Features
