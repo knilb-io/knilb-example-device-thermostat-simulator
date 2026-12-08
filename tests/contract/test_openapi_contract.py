@@ -17,6 +17,8 @@ OPERATIONS = {
     ("/status", "get"): "getStatus",
     ("/temperature", "get"): "getTemperature",
     ("/setpoint", "post"): "setSetpoint",
+    ("/airflow", "get"): "getAirflow",
+    ("/fan", "post"): "setFan",
     ("/reset", "post"): "resetThermostat",
 }
 
@@ -61,9 +63,25 @@ def test_responses_match_the_schemas(client: TestClient) -> None:
         Draft202012Validator(schemas[name]).validate(body)
 
     check("Error", client.post("/setpoint", json={}).json())
+    check("Error", client.get("/airflow").json())
+    check("Error", client.post("/fan", json={}).json())
+    fan = {"mode": "exhaust", "rpm": 300, "damper": 10}
+    check("Fan", client.post("/fan", json=fan).json())
     check("Setpoint", client.post("/setpoint", json={"celsius": 19.5}).json())
     check("Setpoint", client.post("/reset").json())
     for run in range(1, RUNS + 1):
         client.put("/simulator", json={"run": run})
         check("Status", client.get("/status").json())
         check("Temperature", client.get("/temperature").json())
+        check("Airflow", client.get("/airflow?vent=1").json())
+
+
+def test_the_error_examples_are_the_errors_sent(client: TestClient) -> None:
+    paths = load_contract()["paths"]
+
+    def example(path: str, method: str) -> Any:
+        response = paths[path][method]["responses"]["422"]
+        return response["content"]["application/json"]["example"]
+
+    assert client.get("/airflow").json() == example("/airflow", "get")
+    assert client.post("/fan", json={}).json() == example("/fan", "post")

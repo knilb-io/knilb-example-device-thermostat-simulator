@@ -1,17 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="860" viewBox="0 0 900 860" role="img" aria-label="Setpoint sweep, run 1: its calls and readings">
 <rect width="900" height="860" fill="#ffffff"/>
-<rect x="40" y="140" width="820" height="194" rx="6" fill="none" stroke="#8a5a00" stroke-width="1" stroke-dasharray="5 3"/>
-<rect x="40" y="346" width="820" height="194" rx="6" fill="none" stroke="#8a5a00" stroke-width="1" stroke-dasharray="5 3"/>
-<line x1="720" y1="120" x2="720" y2="540" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>
-<line x1="230" y1="120" x2="230" y2="540" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>
 <text x="30" y="34" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#1a1a1a" text-anchor="start">Setpoint sweep: run 1 of 25</text>
-<text x="30" y="56" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f5e5a" text-anchor="start">Run 1 of a deployment of this plan: the calls knilb-plan-setpoint-sweep.arazzo.yaml lists, in order, each answer checked against its step.</text>
+<text x="30" y="56" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f5e5a" text-anchor="start">The calls knilb-plan-setpoint-sweep.arazzo.yaml lists, in order, each answer checked against its step.</text>
+<line x1="230" y1="120" x2="230" y2="544" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>
+<line x1="720" y1="120" x2="720" y2="544" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>
 <rect x="145" y="74" width="170" height="46" rx="6" fill="#eeedfe" stroke="#534ab7" stroke-width="1"/>
 <text x="230" y="94" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="middle">Test runner</text>
 <text x="230" y="111" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="middle">runs the plan</text>
 <rect x="635" y="74" width="170" height="46" rx="6" fill="#e1f5ee" stroke="#0f6e56" stroke-width="1"/>
 <text x="720" y="94" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="middle">Thermostat simulator</text>
 <text x="720" y="111" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="middle">answers each call</text>
+<rect x="40" y="140" width="820" height="194" rx="6" fill="none" stroke="#8a5a00" stroke-width="1" stroke-dasharray="5 3"/>
 <text x="52" y="158" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#8a5a00" text-anchor="start">Setup</text>
 <text x="52" y="174" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">Thermostat is online and reset</text>
 <text x="242" y="184" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1a1a1a" text-anchor="start">GET /status</text>
@@ -26,6 +25,7 @@
 <line x1="720" y1="304" x2="230" y2="304" stroke="#0f6e56" stroke-width="1.5" stroke-dasharray="6 4"/><path d="M238 299 L230 304 L238 309" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
 <text x="242" y="320" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">check: celsius is 21</text>
 <text x="708" y="320" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0f6e56" text-anchor="end">pass</text>
+<rect x="40" y="346" width="820" height="194" rx="6" fill="none" stroke="#8a5a00" stroke-width="1" stroke-dasharray="5 3"/>
 <text x="52" y="364" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#8a5a00" text-anchor="start">Sequence ×9</text>
 <text x="52" y="380" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">9 clauses, one after another</text>
 <text x="242" y="390" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1a1a1a" text-anchor="start">POST /setpoint {&quot;celsius&quot;: 17…25}</text>
@@ -40,8 +40,8 @@
 <line x1="720" y1="510" x2="230" y2="510" stroke="#0f6e56" stroke-width="1.5" stroke-dasharray="6 4"/><path d="M238 505 L230 510 L238 515" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
 <text x="242" y="526" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">check: celsius within 2.5 of the value sent</text>
 <text x="708" y="526" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0f6e56" text-anchor="end">all 9 pass</text>
-<text x="30" y="568" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="start">Blue: run 1. Gray: the other runs. Dashed: the setpoint sent, or the check&#x27;s limits.</text>
-<text x="30" y="594" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="start">Run 1: the reading against the setpoint sent</text>
+<text x="30" y="568" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="start">In color: run 1. Gray: the other 24 runs. Dashed: the setpoint, or the limits the plan checks.</text>
+<text x="30" y="594" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="start">Readings: run 1, by setpoint</text>
 <line x1="82" y1="796" x2="858" y2="796" stroke="#e7e7e7" stroke-width="1"/>
 <text x="76" y="800" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="end">16</text>
 <line x1="82" y1="762.182" x2="858" y2="762.182" stroke="#e7e7e7" stroke-width="1"/>
@@ -63,7 +63,7 @@
 <text x="664" y="812" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="middle">23</text>
 <text x="761" y="812" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="middle">24</text>
 <text x="858" y="812" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="middle">25</text>
-<text x="470" y="830" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="middle">Setpoint sent, °C</text>
+<text x="470" y="830" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="middle">Setpoint, °C</text>
 <text x="42" y="703" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#5f5e5a" text-anchor="middle" transform="rotate(-90 42 703)">Temperature, °C</text>
 <polyline points="82.0,760.5 179.0,750.3 276.0,738.5 373.0,725.0 470.0,708.1 567.0,692.9 664.0,679.3 761.0,667.5 858.0,657.3" fill="none" stroke="#d3d1c7" stroke-width="1"/>
 <polyline points="82.0,760.5 179.0,750.3 276.0,738.5 373.0,725.0 470.0,708.1 567.0,692.9 664.0,679.3 761.0,667.5 858.0,657.3" fill="none" stroke="#d3d1c7" stroke-width="1"/>
@@ -89,6 +89,8 @@
 <polyline points="82.0,743.6 179.0,733.4 276.0,721.6 373.0,708.1 470.0,692.9 567.0,675.9 664.0,662.4 761.0,650.6 858.0,640.4" fill="none" stroke="#d3d1c7" stroke-width="1"/>
 <polyline points="82.0,745.3 179.0,735.1 276.0,723.3 373.0,709.8 470.0,694.5 567.0,677.6 664.0,664.1 761.0,652.3 858.0,642.1" fill="none" stroke="#d3d1c7" stroke-width="1"/>
 <polyline points="82.0,747.0 179.0,736.8 276.0,725.0 373.0,711.5 470.0,696.2 567.0,679.3 664.0,665.8 761.0,654.0 858.0,643.8" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,779.1 179.0,762.2 276.0,745.3 373.0,728.4 470.0,711.5 567.0,694.5 664.0,677.6 761.0,660.7 858.0,643.8" fill="none" stroke="#888780" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text stroke="#ffffff" stroke-width="3" paint-order="stroke" x="90" y="794.091" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">setpoint</text>
 <polyline points="82.0,758.8 179.0,748.7 276.0,736.8 373.0,723.3 470.0,708.1 567.0,691.2 664.0,677.6 761.0,665.8 858.0,655.7" fill="none" stroke="#185fa5" stroke-width="2"/>
 <circle cx="82.0" cy="758.8" r="3" fill="#185fa5"/>
 <circle cx="179.0" cy="748.7" r="3" fill="#185fa5"/>
@@ -100,6 +102,4 @@
 <circle cx="761.0" cy="665.8" r="3" fill="#185fa5"/>
 <circle cx="858.0" cy="655.7" r="3" fill="#185fa5"/>
 <text stroke="#ffffff" stroke-width="3" paint-order="stroke" x="90" y="748.8" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#185fa5" text-anchor="start">run 1</text>
-<polyline points="82.0,779.1 179.0,762.2 276.0,745.3 373.0,728.4 470.0,711.5 567.0,694.5 664.0,677.6 761.0,660.7 858.0,643.8" fill="none" stroke="#888780" stroke-width="1.5" stroke-dasharray="6 4"/>
-<text x="858" y="637.818" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#888780" text-anchor="end">setpoint</text>
 </svg>

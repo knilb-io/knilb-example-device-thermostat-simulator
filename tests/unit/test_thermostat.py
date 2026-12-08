@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 
+from thermostat_simulator.airflow import DEFAULT_FAN, FanSettings, airflow
 from thermostat_simulator.readings import DEFAULT_SETPOINT, RUNS, reading
 from thermostat_simulator.thermostat import Thermostat
 
@@ -49,10 +50,25 @@ def test_set_run_goes_to_any_run_and_starts_a_case(thermostat: Thermostat) -> No
         assert thermostat.temperature() == reading(run, DEFAULT_SETPOINT)
 
 
+def test_the_fan_changes_the_airflow_and_nothing_else(thermostat: Thermostat) -> None:
+    fan = FanSettings("recirculate", 600, 30)
+    assert thermostat.set_fan(fan) == fan
+    assert thermostat.airflow(1) == airflow(1, 1, fan) != airflow(1, 1)
+    assert thermostat.temperature() == reading(1, DEFAULT_SETPOINT, 1)
+    assert thermostat.airflow(1) == airflow(1, 1, fan)
+
+
+def test_the_fan_goes_back_with_a_reset_or_a_new_run(thermostat: Thermostat) -> None:
+    thermostat.set_fan(FanSettings("exhaust", 300, 10))
+    thermostat.reset()
+    assert thermostat.state().fan == DEFAULT_FAN
+    thermostat.set_fan(FanSettings("exhaust", 300, 10))
+    assert thermostat.set_run(9).fan == DEFAULT_FAN
+    assert thermostat.airflow(1) == airflow(9, 1)
+
+
 @pytest.mark.parametrize("run", [0, RUNS + 1, -3])
-def test_a_run_outside_one_to_forty_is_refused(
-    thermostat: Thermostat, run: int
-) -> None:
+def test_a_run_outside_the_series_is_refused(thermostat: Thermostat, run: int) -> None:
     thermostat.set_run(5)
     with pytest.raises(ValueError, match=f"is not 1 to {RUNS}"):
         thermostat.set_run(run)

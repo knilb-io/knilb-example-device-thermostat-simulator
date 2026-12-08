@@ -9,10 +9,11 @@ info:
   title: Thermostat Simulator API
   version: 1.0.0
   description: >-
-    A thermostat with two reads, a setpoint and a reset. Readings follow a fixed
-    equation, so a series of test runs reads the same values every time it is
-    repeated. POST /reset puts the setpoint back to 21 °C and the count of
-    temperature reads to 0; every test plan calls it in its setup. No authentication: bench LAN only.
+    A thermostat with a setpoint and a fan: it reads the room temperature and the
+    airflow at three vents. Readings follow fixed equations, so a series of test runs
+    reads the same values every time it is repeated. POST /reset puts the setpoint,
+    the fan and the count of temperature reads back to where they started; every test
+    plan calls it in its setup. No authentication: bench LAN only.
 servers:
   - url: http://localhost:8000
     description: thermostat-simulator serve, on the same machine
@@ -65,11 +66,71 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /airflow:
+    get:
+      operationId: getAirflow
+      summary: Read the airflow
+      description: How much air comes out of one vent, for the current run and the fan as it is set.
+      parameters:
+        - name: vent
+          in: query
+          required: true
+          description: The vent to read, 1 to 3.
+          schema:
+            title: Vent
+            description: The vent to read, 1 to 3.
+            type: integer
+            minimum: 1
+            maximum: 3
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Airflow'
+        '422':
+          description: The vent is missing or not 1 to 3
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                detail: The vent must be a whole number from 1 to 3, as in /airflow?vent=1.
+  /fan:
+    post:
+      operationId: setFan
+      summary: Set the fan
+      description: The fan stays as set until it is set again or POST /reset is called. It does not change the temperature.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Fan'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Fan'
+        '422':
+          description: A setting is missing or out of range
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                detail: >-
+                  The fan must be a JSON object with mode (supply, recirculate or
+                  exhaust), rpm, a whole number from 300 to 1500, and damper, a whole
+                  number from 10 to 90.
   /reset:
     post:
       operationId: resetThermostat
       summary: Reset the thermostat
-      description: Puts the setpoint back to 21 °C and the count of temperature reads to 0.
+      description: Puts the setpoint back to 21 °C, the count of temperature reads to 0 and the fan to supply, 900 rpm, with its damper open 90 degrees.
       responses:
         '200':
           description: Successful Response
@@ -130,6 +191,56 @@ components:
           maximum: 35.0
           examples:
             - 21.0
+    Airflow:
+      title: Airflow
+      description: The air coming out of one vent.
+      type: object
+      additionalProperties: false
+      required:
+        - cfm
+      properties:
+        cfm:
+          title: Cfm
+          description: Airflow in cubic feet per minute, a whole number.
+          type: integer
+          examples:
+            - 120
+    Fan:
+      title: Fan
+      description: The fan's settings. It always needs all three.
+      type: object
+      additionalProperties: false
+      required:
+        - mode
+        - rpm
+        - damper
+      properties:
+        mode:
+          title: Mode
+          description: Where the fan sends the air.
+          type: string
+          enum:
+            - supply
+            - recirculate
+            - exhaust
+          examples:
+            - supply
+        rpm:
+          title: Rpm
+          description: Fan speed in turns per minute.
+          type: integer
+          minimum: 300
+          maximum: 1500
+          examples:
+            - 900
+        damper:
+          title: Damper
+          description: How far the damper is open, in degrees. 90 is fully open.
+          type: integer
+          minimum: 10
+          maximum: 90
+          examples:
+            - 90
     Error:
       title: Error
       description: An error, explained in one sentence.

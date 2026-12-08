@@ -1,5 +1,5 @@
 #!/bin/sh
-# Point the four exported plans at your copy of the specification in Knilb.
+# Point the exported plans at your copy of the specification in Knilb.
 #
 #   examples/update-plans-with-your-specification-url.sh <specification URL> [folder]
 #
@@ -41,17 +41,12 @@ if ! printf '%s\n' "$url" |
   exit 1
 fi
 
-plan_file() {
-  echo "$folder/arazzo/knilb-plan-$1.arazzo.yaml"
-}
-plans='temperature-check temperature-soak setpoint-hold setpoint-sweep'
-
-# Check all four before changing any.
-for plan in $plans; do
-  file=$(plan_file "$plan")
+# Check every plan in the folder before changing any.
+plans=0
+for file in "$folder"/arazzo/knilb-plan-*.arazzo.yaml; do
   if [ ! -f "$file" ]; then
     {
-      echo "Can't find $file. Write the files first:"
+      echo "Can't find any plans in $folder/arazzo. Write the files first:"
       echo "  thermostat-simulator export -o $folder"
       echo "Nothing was changed."
     } >&2
@@ -61,13 +56,14 @@ for plan in $plans; do
     echo "Can't find the one url line in $file. Nothing was changed." >&2
     exit 1
   fi
+  plans=$((plans + 1))
 done
 
-echo "Set the specification's URL in the four plans:"
-for plan in $plans; do
-  file=$(plan_file "$plan")
+echo "Setting the specification's URL in each plan:"
+for file in "$folder"/arazzo/knilb-plan-*.arazzo.yaml; do
   changed=$(sed "s|^    url: .*|    url: $url|" "$file")
   printf '%s\n' "$changed" >"$file"
   echo "  $file"
 done
+if [ "$plans" -eq 1 ]; then echo "Done: 1 plan."; else echo "Done: $plans plans."; fi
 echo "Next, create a plan from each file in Knilb: Plans, New Plan, From an Arazzo file."

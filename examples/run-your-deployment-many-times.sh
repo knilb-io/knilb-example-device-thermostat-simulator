@@ -4,7 +4,9 @@
 #   examples/run-your-deployment-many-times.sh [--fast] [simulator URL] [first run] [last run]
 #
 # The defaults are http://localhost:8000, 1 and 25. The script waits between runs, to
-# stay within the rate limits of the Knilb API; --fast leaves the waits out. It shows
+# stay within the rate limits of the Knilb API: 20 minutes for the fine sweep, which
+# makes the most calls, and 5 for the other plans. It knows them by their names, so a
+# plan you renamed gets the 20 minutes. --fast leaves the waits out. The script shows
 # the plan and how long the series takes, and asks before it starts.
 #
 # Run it on the machine the deployment is assigned to, signed in with
@@ -12,7 +14,6 @@
 set -eu
 
 runs_in_series=25
-pause_minutes=5 # enough for the longest plan, the setpoint sweep
 
 usage() {
   echo "Usage: $0 [--fast] [simulator URL] [first run] [last run]"
@@ -99,6 +100,22 @@ if [ -z "$plan" ] || [ "$plan" = - ]; then
   exit 1
 fi
 
+# How long to wait depends on how many calls the plan makes. Knilb names a plan after
+# its file's title. A name with something added at the end still counts.
+known_plan=yes
+case $plan in
+  'Thermostat fine sweep'*) pause_minutes=20 ;;
+  'Thermostat temperature check'* | 'Thermostat temperature soak'* | \
+    'Thermostat setpoint hold'* | 'Thermostat setpoint sweep'* | \
+    'Thermostat sweep with room checks'* | 'Thermostat setpoint step'* | \
+    'Thermostat guard band'* | 'Thermostat airflow check'* | \
+    'Thermostat fan grid'*) pause_minutes=5 ;;
+  *)
+    pause_minutes=20
+    known_plan=
+    ;;
+esac
+
 total=$((last - first + 1))
 series=$(count "$total" run)
 paused_time=$(duration $(((total - 1) * pause_minutes)))
@@ -115,6 +132,10 @@ else
   if [ -z "$fast" ]; then
     echo "This series is slowed down to stay within the rate limits of the Knilb API."
     echo "The script waits $pause_minutes minutes between runs, so $series take about $paused_time."
+    if [ -z "$known_plan" ]; then
+      echo "It doesn't know a plan with this name, so it waits as long as it does for"
+      echo "the longest plan, the fine sweep."
+    fi
     echo "Keep this terminal open and the computer awake. Press Ctrl+C to stop."
   else
     echo "Fast mode: there is no pause between runs. If the series reaches the rate"

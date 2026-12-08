@@ -52,7 +52,8 @@ def build_parser() -> argparse.ArgumentParser:
         "export",
         help="write the OpenAPI and Arazzo files to a folder",
         description="Write the files to import into Knilb: the OpenAPI file to "
-        "openapi/ and the four Arazzo files to arazzo/. Never overwrites a file.",
+        "openapi/ and the Arazzo files, one per plan, to arazzo/. Never overwrites "
+        "a file.",
     )
     export.add_argument(
         "-o",
@@ -62,7 +63,9 @@ def build_parser() -> argparse.ArgumentParser:
         help="folder to write to, made if missing (default: the current folder)",
     )
 
-    readings = commands.add_parser("readings", help="print the reading for every run")
+    readings = commands.add_parser(
+        "readings", help="print the temperature for every run"
+    )
     readings.add_argument(
         "--setpoint",
         type=float,

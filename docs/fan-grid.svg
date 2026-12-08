@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="860" viewBox="0 0 900 860" role="img" aria-label="Fan grid, run 1: its calls and readings">
+<rect width="900" height="860" fill="#ffffff"/>
+<text x="30" y="34" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" font-weight="600" fill="#1a1a1a" text-anchor="start">Fan grid: run 1 of 25</text>
+<text x="30" y="56" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="400" fill="#5f5e5a" text-anchor="start">The calls knilb-plan-fan-grid.arazzo.yaml lists, in order, each answer checked against its step.</text>
+<line x1="230" y1="120" x2="230" y2="544" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>
+<line x1="720" y1="120" x2="720" y2="544" stroke="#888780" stroke-width="1" stroke-dasharray="4 4"/>
+<rect x="145" y="74" width="170" height="46" rx="6" fill="#eeedfe" stroke="#534ab7" stroke-width="1"/>
+<text x="230" y="94" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="middle">Test runner</text>
+<text x="230" y="111" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="middle">runs the plan</text>
+<rect x="635" y="74" width="170" height="46" rx="6" fill="#e1f5ee" stroke="#0f6e56" stroke-width="1"/>
+<text x="720" y="94" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="middle">Thermostat simulator</text>
+<text x="720" y="111" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="middle">answers each call</text>
+<rect x="40" y="140" width="820" height="194" rx="6" fill="none" stroke="#8a5a00" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="52" y="158" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#8a5a00" text-anchor="start">Setup</text>
+<text x="52" y="174" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">Thermostat is online and reset</text>
+<text x="242" y="184" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1a1a1a" text-anchor="start">GET /status</text>
+<line x1="230" y1="192" x2="720" y2="192" stroke="#0f6e56" stroke-width="1.5"/><path d="M712 187 L720 192 L712 197" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
+<text x="242" y="216" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1a1a1a" text-anchor="start">{&quot;online&quot;: true, &quot;firmware_version&quot;: &quot;2.4.1&quot;}</text>
+<line x1="720" y1="224" x2="230" y2="224" stroke="#0f6e56" stroke-width="1.5" stroke-dasharray="6 4"/><path d="M238 219 L230 224 L238 229" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
+<text x="242" y="240" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">check: online is true</text>
+<text x="708" y="240" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0f6e56" text-anchor="end">pass</text>
+<text x="242" y="264" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1a1a1a" text-anchor="start">POST /reset</text>
+<line x1="230" y1="272" x2="720" y2="272" stroke="#0f6e56" stroke-width="1.5"/><path d="M712 267 L720 272 L712 277" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
+<text x="242" y="296" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1a1a1a" text-anchor="start">{&quot;celsius&quot;: 21.0}</text>
+<line x1="720" y1="304" x2="230" y2="304" stroke="#0f6e56" stroke-width="1.5" stroke-dasharray="6 4"/><path d="M238 299 L230 304 L238 309" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
+<text x="242" y="320" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">check: celsius is 21</text>
+<text x="708" y="320" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0f6e56" text-anchor="end">pass</text>
+<rect x="40" y="346" width="820" height="194" rx="6" fill="none" stroke="#8a5a00" stroke-width="1" stroke-dasharray="5 3"/>
+<text x="52" y="364" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#8a5a00" text-anchor="start">Sequence ×9</text>
+<text x="52" y="380" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">9 clauses, one after another</text>
+<text x="242" y="390" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1a1a1a" text-anchor="start">POST /fan {&quot;mode&quot;: &quot;supply&quot;, &quot;rpm&quot;: 600…1200, &quot;damper&quot;: 30…90}</text>
+<line x1="230" y1="398" x2="720" y2="398" stroke="#0f6e56" stroke-width="1.5"/><path d="M712 393 L720 398 L712 403" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
+<text x="242" y="422" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1a1a1a" text-anchor="start">{&quot;mode&quot;: &quot;supply&quot;, &quot;rpm&quot;: 600…1200, &quot;damper&quot;: 30…90}</text>
+<line x1="720" y1="430" x2="230" y2="430" stroke="#0f6e56" stroke-width="1.5" stroke-dasharray="6 4"/><path d="M238 425 L230 430 L238 435" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
+<text x="242" y="446" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">check: rpm is the value sent</text>
+<text x="708" y="446" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0f6e56" text-anchor="end">all 9 pass</text>
+<text x="242" y="470" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1a1a1a" text-anchor="start">GET /airflow?vent=1</text>
+<line x1="230" y1="478" x2="720" y2="478" stroke="#0f6e56" stroke-width="1.5"/><path d="M712 473 L720 478 L712 483" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
+<text x="242" y="502" font-family="ui-monospace, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="400" fill="#1a1a1a" text-anchor="start">{&quot;cfm&quot;: 40…160}</text>
+<line x1="720" y1="510" x2="230" y2="510" stroke="#0f6e56" stroke-width="1.5" stroke-dasharray="6 4"/><path d="M238 505 L230 510 L238 515" fill="none" stroke="#0f6e56" stroke-width="1.5"/>
+<text x="242" y="526" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="start">check: cfm within each clause&#x27;s own limits, 32 to 48 in the first</text>
+<text x="708" y="526" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0f6e56" text-anchor="end">all 9 pass</text>
+<text x="30" y="568" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="start">In color: run 1. Gray: the other 24 runs. Dashed: the setpoint, or the limits the plan checks.</text>
+<text x="30" y="594" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a1a1a" text-anchor="start">Readings: run 1, by fan speed</text>
+<line x1="82" y1="796" x2="788" y2="796" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76" y="800" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="end">20</text>
+<line x1="82" y1="772.75" x2="788" y2="772.75" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76" y="776.75" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="end">40</text>
+<line x1="82" y1="749.5" x2="788" y2="749.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76" y="753.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="end">60</text>
+<line x1="82" y1="726.25" x2="788" y2="726.25" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76" y="730.25" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="end">80</text>
+<line x1="82" y1="703" x2="788" y2="703" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76" y="707" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="end">100</text>
+<line x1="82" y1="679.75" x2="788" y2="679.75" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76" y="683.75" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="end">120</text>
+<line x1="82" y1="656.5" x2="788" y2="656.5" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76" y="660.5" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="end">140</text>
+<line x1="82" y1="633.25" x2="788" y2="633.25" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76" y="637.25" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="end">160</text>
+<line x1="82" y1="610" x2="788" y2="610" stroke="#e7e7e7" stroke-width="1"/>
+<text x="76" y="614" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="end">180</text>
+<text x="82" y="812" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="middle">600</text>
+<text x="435" y="812" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="middle">900</text>
+<text x="788" y="812" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#5f5e5a" text-anchor="middle">1200</text>
+<text x="435" y="830" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#5f5e5a" text-anchor="middle">Fan speed, rpm</text>
+<text x="42" y="703" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#5f5e5a" text-anchor="middle" transform="rotate(-90 42 703)">Airflow, cfm</text>
+<polyline points="82.0,773.9 435.0,750.7 788.0,727.4" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,740.2 435.0,700.7 788.0,661.1" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,727.4 435.0,682.1 788.0,636.7" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,773.9 435.0,751.8 788.0,728.6" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,741.4 435.0,701.8 788.0,662.3" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,728.6 435.0,683.2 788.0,637.9" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,773.9 435.0,751.8 788.0,728.6" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,740.2 435.0,701.8 788.0,662.3" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,728.6 435.0,683.2 788.0,637.9" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,773.9 435.0,751.8 788.0,728.6" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,741.4 435.0,701.8 788.0,662.3" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,728.6 435.0,684.4 788.0,639.1" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,775.1 435.0,753.0 788.0,729.7" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,742.5 435.0,704.2 788.0,664.6" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,729.7 435.0,685.6 788.0,641.4" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,775.1 435.0,753.0 788.0,730.9" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,742.5 435.0,704.2 788.0,665.8" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,730.9 435.0,686.7 788.0,642.5" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,775.1 435.0,753.0 788.0,729.7" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,742.5 435.0,704.2 788.0,664.6" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,729.7 435.0,685.6 788.0,641.4" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,775.1 435.0,753.0 788.0,730.9" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,742.5 435.0,704.2 788.0,665.8" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,730.9 435.0,686.7 788.0,642.5" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,775.1 435.0,754.1 788.0,732.1" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,743.7 435.0,706.5 788.0,668.1" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,732.1 435.0,687.9 788.0,644.9" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,775.1 435.0,754.1 788.0,732.1" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,743.7 435.0,705.3 788.0,668.1" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,732.1 435.0,687.9 788.0,644.9" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,775.1 435.0,753.0 788.0,732.1" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,743.7 435.0,705.3 788.0,667.0" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,732.1 435.0,687.9 788.0,643.7" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,776.2 435.0,754.1 788.0,732.1" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,743.7 435.0,706.5 788.0,669.3" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,732.1 435.0,689.0 788.0,646.0" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,776.2 435.0,754.1 788.0,733.2" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,744.9 435.0,707.6 788.0,670.5" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,733.2 435.0,690.2 788.0,647.2" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,776.2 435.0,754.1 788.0,733.2" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,744.9 435.0,706.5 788.0,669.3" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,733.2 435.0,689.0 788.0,646.0" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,776.2 435.0,754.1 788.0,732.1" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,743.7 435.0,706.5 788.0,669.3" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,732.1 435.0,689.0 788.0,646.0" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,776.2 435.0,755.3 788.0,733.2" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,744.9 435.0,707.6 788.0,670.5" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,733.2 435.0,691.4 788.0,648.4" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,776.2 435.0,755.3 788.0,734.4" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,744.9 435.0,708.8 788.0,671.6" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,734.4 435.0,691.4 788.0,648.4" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,776.2 435.0,754.1 788.0,733.2" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,744.9 435.0,707.6 788.0,670.5" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,733.2 435.0,690.2 788.0,647.2" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,776.2 435.0,755.3 788.0,733.2" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,744.9 435.0,707.6 788.0,670.5" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,733.2 435.0,690.2 788.0,647.2" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,777.4 435.0,755.3 788.0,734.4" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,746.0 435.0,708.8 788.0,672.8" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,734.4 435.0,692.5 788.0,649.5" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,776.2 435.0,755.3 788.0,734.4" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,746.0 435.0,708.8 788.0,671.6" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,734.4 435.0,691.4 788.0,649.5" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,776.2 435.0,755.3 788.0,733.2" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,744.9 435.0,707.6 788.0,670.5" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,733.2 435.0,691.4 788.0,648.4" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,776.2 435.0,755.3 788.0,734.4" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,746.0 435.0,708.8 788.0,671.6" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,734.4 435.0,691.4 788.0,649.5" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,777.4 435.0,756.5 788.0,734.4" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,746.0 435.0,710.0 788.0,672.8" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,734.4 435.0,692.5 788.0,650.7" fill="none" stroke="#d3d1c7" stroke-width="1"/>
+<polyline points="82.0,772.8 435.0,749.5 788.0,726.2" fill="none" stroke="#185fa5" stroke-width="2"/>
+<circle cx="82.0" cy="772.8" r="3" fill="#185fa5"/>
+<circle cx="435.0" cy="749.5" r="3" fill="#185fa5"/>
+<circle cx="788.0" cy="726.2" r="3" fill="#185fa5"/>
+<text stroke="#ffffff" stroke-width="3" paint-order="stroke" x="796" y="730.25" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#185fa5" text-anchor="start">damper 30°</text>
+<polyline points="82.0,739.0 435.0,698.4 788.0,658.8" fill="none" stroke="#534ab7" stroke-width="2"/>
+<circle cx="82.0" cy="739.0" r="3" fill="#534ab7"/>
+<circle cx="435.0" cy="698.4" r="3" fill="#534ab7"/>
+<circle cx="788.0" cy="658.8" r="3" fill="#534ab7"/>
+<text stroke="#ffffff" stroke-width="3" paint-order="stroke" x="796" y="662.825" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#534ab7" text-anchor="start">damper 60°</text>
+<polyline points="82.0,726.2 435.0,679.8 788.0,633.2" fill="none" stroke="#0f6e56" stroke-width="2"/>
+<circle cx="82.0" cy="726.2" r="3" fill="#0f6e56"/>
+<circle cx="435.0" cy="679.8" r="3" fill="#0f6e56"/>
+<circle cx="788.0" cy="633.2" r="3" fill="#0f6e56"/>
+<text stroke="#ffffff" stroke-width="3" paint-order="stroke" x="796" y="637.25" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#0f6e56" text-anchor="start">damper 90°</text>
+</svg>

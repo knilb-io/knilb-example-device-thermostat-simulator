@@ -79,8 +79,8 @@ convention = "google"
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["D"]
 # The image and page print the multiplication sign on purpose.
-"src/thermostat_simulator/page/explain.py" = ["RUF001", "RUF003"]
-"tests/unit/test_explain.py" = ["D", "RUF001"]
+"src/thermostat_simulator/page/*.py" = ["RUF001", "RUF003"]
+"tests/unit/test_{charts,explain,walk}.py" = ["D", "RUF001"]
 
 [tool.mypy]
 python_version = "3.11"

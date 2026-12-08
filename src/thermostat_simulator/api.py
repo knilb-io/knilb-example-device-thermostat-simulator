@@ -9,13 +9,14 @@ The simulator's controls, ``GET /simulator`` and ``PUT /simulator``, are not
 part of the Thermostat Simulator API. They are left out of the contract on purpose: a
 test plan reads the thermostat, and the run script sets the run before each run
 of the deployment. The page at ``/`` explains the whole arrangement for the
-current run, and ``/arazzo/<file>`` serves the four Arazzo files it draws from.
+current run, and ``/arazzo/<file>`` serves the Arazzo files it draws from.
 """
 
 from __future__ import annotations
 
+from dataclasses import asdict
 from importlib.resources import files
-from typing import Any
+from typing import Annotated, Any, Literal
 
 import yaml
 from fastapi import FastAPI, HTTPException, Query, Request
@@ -24,8 +25,10 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from thermostat_simulator import __version__
+from thermostat_simulator.airflow import DEFAULT_RPM, VENTS, FanSettings
 from thermostat_simulator.page import arazzo
-from thermostat_simulator.page.explain import page, plan_named, svg
+from thermostat_simulator.page.explain import page
+from thermostat_simulator.page.images import svg
 from thermostat_simulator.readings import DEFAULT_SETPOINT, RUNS
 from thermostat_simulator.thermostat import FIRMWARE_VERSION, State, Thermostat
 
@@ -35,6 +38,16 @@ MAX_SETPOINT = 35.0
 SETPOINT_ERROR = (
     f"The setpoint must be a JSON object with celsius, a number from "
     f"{MIN_SETPOINT:g} to {MAX_SETPOINT:g}."
+)
+MIN_RPM, MAX_RPM = 300, 1500
+MIN_DAMPER, MAX_DAMPER = 10, 90
+VENT_ERROR = (
+    f"The vent must be a whole number from 1 to {max(VENTS)}, as in /airflow?vent=1."
+)
+FAN_ERROR = (
+    "The fan must be a JSON object with mode (supply, recirculate or exhaust), rpm, a "
+    f"whole number from {MIN_RPM} to {MAX_RPM}, and damper, a whole number from "
+    f"{MIN_DAMPER} to {MAX_DAMPER}."
 )
 RUN_ERROR = f"Send a JSON object with only run, a whole number from 1 to {RUNS}."
 PREVIEW_ERROR = (
@@ -95,6 +108,46 @@ class Setpoint(BaseModel):
     )
 
 
+class Airflow(BaseModel):
+    """The air coming out of one vent."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    cfm: int = Field(
+        description="Airflow in cubic feet per minute, a whole number.",
+        examples=[VENTS[1]],
+    )
+
+
+class Fan(BaseModel):
+    """The fan's settings. It always needs all three."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    mode: Literal["supply", "recirculate", "exhaust"] = Field(
+        description="Where the fan sends the air.", examples=["supply"]
+    )
+    rpm: int = Field(
+        ge=MIN_RPM,
+        le=MAX_RPM,
+        strict=True,
+        description="Fan speed in turns per minute.",
+        examples=[DEFAULT_RPM],
+    )
+    damper: int = Field(
+        ge=MIN_DAMPER,
+        le=MAX_DAMPER,
+        strict=True,
+        description="How far the damper is open, in degrees. 90 is fully open.",
+        examples=[90],
+    )
+
+    @classmethod
+    def of(cls, fan: FanSettings) -> Fan:
+        """Build the response from the thermostat's :class:`FanSettings`."""
+        return cls.model_validate(asdict(fan))
+
+
 class Error(BaseModel):
     """An error, explained in one sentence."""
 
@@ -115,11 +168,12 @@ class Run(BaseModel):
 
 
 class SimulatorState(BaseModel):
-    """The simulator's controls: the run, the setpoint and the count."""
+    """The simulator's state: the run, the setpoint, the count and the fan."""
 
     run: int
     setpoint: float
     count: int
+    fan: Fan
 
     @classmethod
     def of(cls, state: State) -> SimulatorState:
@@ -128,7 +182,14 @@ class SimulatorState(BaseModel):
             run=state.run,
             setpoint=state.setpoint,
             count=state.count,
+            fan=Fan.of(state.fan),
         )
+
+
+def _refusal(description: str, detail: str) -> dict[int | str, dict[str, Any]]:
+    """The 422 response of one operation, with its own error as the example."""
+    content = {"application/json": {"example": {"detail": detail}}}
+    return {422: {"model": Error, "description": description, "content": content}}
 
 
 def create_app(thermostat: Thermostat | None = None) -> FastAPI:
@@ -149,6 +210,8 @@ def create_app(thermostat: Thermostat | None = None) -> FastAPI:
     async def invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
         detail = {
             "/setpoint": SETPOINT_ERROR,
+            "/airflow": VENT_ERROR,
+            "/fan": FAN_ERROR,
             "/simulator": RUN_ERROR,
         }.get(request.url.path, PREVIEW_ERROR)
         return JSONResponse({"detail": detail}, status_code=422)
@@ -194,12 +257,46 @@ def create_app(thermostat: Thermostat | None = None) -> FastAPI:
     def set_setpoint(setpoint: Setpoint) -> Setpoint:
         return Setpoint(celsius=thermostat.set_setpoint(setpoint.celsius))
 
+    @app.get(
+        "/airflow",
+        operation_id="getAirflow",
+        summary="Read the airflow",
+        description=(
+            "How much air comes out of one vent, for the current run and the fan as it "
+            "is set."
+        ),
+        response_model=Airflow,
+        responses=_refusal("The vent is missing or not 1 to 3", VENT_ERROR),
+    )
+    def get_airflow(
+        vent: Annotated[
+            int, Query(ge=1, le=max(VENTS), description="The vent to read, 1 to 3.")
+        ],
+    ) -> Airflow:
+        return Airflow(cfm=thermostat.airflow(vent))
+
+    @app.post(
+        "/fan",
+        operation_id="setFan",
+        summary="Set the fan",
+        description=(
+            "The fan stays as set until it is set again or POST /reset is called. It "
+            "does not change the temperature."
+        ),
+        response_model=Fan,
+        responses=_refusal("A setting is missing or out of range", FAN_ERROR),
+    )
+    def set_fan(fan: Fan) -> Fan:
+        return Fan.of(thermostat.set_fan(FanSettings(fan.mode, fan.rpm, fan.damper)))
+
     @app.post(
         "/reset",
         operation_id="resetThermostat",
         summary="Reset the thermostat",
-        description="Puts the setpoint back to 21 °C and the count of temperature "
-        "reads to 0.",
+        description=(
+            "Puts the setpoint back to 21 °C, the count of temperature reads to 0 and "
+            "the fan to supply, 900 rpm, with its damper open 90 degrees."
+        ),
         response_model=Setpoint,
     )
     def reset() -> Setpoint:
@@ -224,7 +321,7 @@ def create_app(thermostat: Thermostat | None = None) -> FastAPI:
     ) -> Response:
         current = thermostat.state().run
         try:
-            chosen = None if plan is None else plan_named(plan)
+            chosen = None if plan is None else arazzo.plan_named(plan)
         except KeyError:
             names = ", ".join(p.name for p in arazzo.plans())
             return JSONResponse(

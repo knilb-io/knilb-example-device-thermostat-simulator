@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from tests.conftest import ROOT
+from thermostat_simulator.page.arazzo import plans
 from thermostat_simulator.readings import RUNS
 
 SCRIPT = ROOT / "examples" / "run-your-deployment-many-times.sh"
@@ -123,6 +124,44 @@ def test_waits_between_runs_and_says_why(stand_ins: Path) -> None:
     assert waits[0] == ("2", "2 hours")
     assert waits[1] == ("3", "1 hour 55 minutes")
     assert waits[-1] == ("25", "5 minutes")
+
+
+def name_the_plan(folder: Path, name: str) -> None:
+    status = STATUS.replace("Thermostat setpoint sweep", name)
+    (folder / "status").write_text(status, encoding="utf-8")
+
+
+@pytest.mark.parametrize("title", [p.title for p in plans()])
+@pytest.mark.parametrize("added", ["", " (2)"])
+def test_each_plan_has_its_own_pause(stand_ins: Path, title: str, added: str) -> None:
+    name_the_plan(stand_ins, title + added)
+    _, out, _ = run_series(stand_ins, answer="n\n")
+    if title == "Thermostat fine sweep":
+        assert "waits 20 minutes between runs, so 25 runs take about 8 hours.\n" in out
+    else:
+        assert "waits 5 minutes between runs, so 25 runs take about 2 hours.\n" in out
+    assert "doesn't know" not in out
+
+
+def test_the_fine_sweep_waits_longer(stand_ins: Path) -> None:
+    name_the_plan(stand_ins, "Thermostat fine sweep")
+    code, out, log = run_series(stand_ins)
+    assert code == 0
+    assert log.count("sleep 1200") == RUNS - 1
+    assert "Waiting 20 minutes. Run 3 starts at " in out
+    assert " About 7 hours 40 minutes left.\n" in out
+
+
+def test_a_renamed_plan_gets_the_longest_pause(stand_ins: Path) -> None:
+    name_the_plan(stand_ins, "My sweep")
+    code, out, log = run_series(stand_ins, "http://localhost:8000", "1", "2")
+    assert code == 0
+    assert log.count("sleep 1200") == 1
+    assert (
+        "The script waits 20 minutes between runs, so 2 runs take about 20 minutes.\n"
+        "It doesn't know a plan with this name, so it waits as long as it does for\n"
+        "the longest plan, the fine sweep.\n"
+    ) in out
 
 
 def test_fast_has_no_pause_and_warns(stand_ins: Path) -> None:

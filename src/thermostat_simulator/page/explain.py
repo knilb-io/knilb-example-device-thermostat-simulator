@@ -1,32 +1,50 @@
-"""The theory of operation, worked out by the simulator itself.
+"""The page the simulator serves at ``/``: how it works, then one page per plan.
 
-:func:`walk` plays one run of the four packaged Arazzo files against a fresh
-:class:`~thermostat_simulator.thermostat.Thermostat`, step by step, so the page at
-``/`` and the README's image show exactly what the files ask and what the
-simulator answers. :func:`svg` draws a run as one picture; :func:`page` wraps it
-in the page the simulator serves. Nothing here loads anything from the internet:
-the page works on a bench LAN.
+Everything the page shows is worked out from the packaged files and the simulator
+itself, by :mod:`~thermostat_simulator.page.walk`, so it is what the files ask and what
+the simulator answers. Nothing here loads anything from the internet: the page works on
+a bench LAN.
 """
 
 from __future__ import annotations
 
-import functools
 import json
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass, replace
+from dataclasses import asdict, dataclass, replace
 from html import escape
 from typing import Any
 
-from thermostat_simulator.page.arazzo import (
-    Clause,
-    Plan,
-    Step,
-    comparisons,
-    contract,
-    holds,
-    plans,
+from thermostat_simulator.airflow import (
+    DEFAULT_FAN,
+    DEFAULT_RPM,
+    MODES,
+    VENTS,
+    FanSettings,
+    airflow,
+    damper_share,
+    filter_share,
 )
+from thermostat_simulator.page.arazzo import GROUPS, Plan, contract, plan_named, plans
+from thermostat_simulator.page.charts import chart_svg, legend
+from thermostat_simulator.page.drawing import (
+    AMBER,
+    AMBER_FILL,
+    FAINT,
+    GRAY_FILL,
+    GRID,
+    INK,
+    LINE,
+    MONO,
+    MUTED,
+    RED,
+    SANS,
+    TEAL,
+    TEAL_FILL,
+    text,
+)
+from thermostat_simulator.page.images import plan_svg
+from thermostat_simulator.page.walk import Call, case_calls, walk
 from thermostat_simulator.readings import (
     DEFAULT_SETPOINT,
     RUNS,
@@ -35,833 +53,8 @@ from thermostat_simulator.readings import (
     reading,
     setpoint_error,
 )
-from thermostat_simulator.thermostat import FIRMWARE_VERSION, Thermostat
 
-RUN_SCRIPT = "Run script"
-RUNNER = "Test runner"
-
-
-@dataclass(frozen=True)
-class Call:
-    """One call in a run, who made it, and the simulator's state after it."""
-
-    number: int
-    caller: str
-    plan: str
-    clause: str
-    step_id: str
-    request: str
-    response: str
-    setpoint: float
-    count: int
-    conditions: tuple[str, ...] = ()
-    passed: bool | None = None
-    celsius: float | None = None
-
-
-def _answer(thermostat: Thermostat, step: Step) -> tuple[int, dict[str, Any]]:
-    if step.operation_id == "getStatus":
-        return 200, {"online": True, "firmware_version": FIRMWARE_VERSION}
-    if step.operation_id == "resetThermostat":
-        return 200, {"celsius": thermostat.reset()}
-    if step.operation_id == "getTemperature":
-        return 200, {"celsius": thermostat.temperature()}
-    if step.operation_id == "setSetpoint":
-        payload = step.payload or {}
-        return 200, {"celsius": thermostat.set_setpoint(float(payload["celsius"]))}
-    raise ValueError(f"the simulator has no operation {step.operation_id}")
-
-
-def walk(run: int) -> list[Call]:
-    """Every call in ``run``: the run script's, then each Arazzo file's, in order.
-
-    Raises:
-        ValueError: ``run`` is not 1 to :data:`RUNS`.
-    """
-    return list(_walk(run))
-
-
-@functools.cache
-def _walk(run: int) -> tuple[Call, ...]:
-    """Every call in ``run``, worked out once: the answers never change.
-
-    Raises:
-        ValueError: ``run`` is not 1 to :data:`RUNS`.
-    """
-    thermostat = Thermostat()
-    state = thermostat.set_run(run)
-    calls = [
-        Call(
-            1,
-            RUN_SCRIPT,
-            "",
-            "",
-            "",
-            f'PUT /simulator {{"run": {run}}}',
-            json.dumps({"run": run, "setpoint": 21.0, "count": 0}),
-            state.setpoint,
-            state.count,
-        )
-    ]
-    for plan in plans():
-        for clause in plan.clauses:
-            for step in clause.steps:
-                status, body = _answer(thermostat, step)
-                state = thermostat.state()
-                calls.append(
-                    Call(
-                        len(calls) + 1,
-                        RUNNER,
-                        plan.file,
-                        f"{clause.kind}: {clause.summary}",
-                        step.step_id,
-                        step.request,
-                        json.dumps(body),
-                        state.setpoint,
-                        state.count,
-                        step.conditions,
-                        all(holds(c, status, body) for c in step.conditions),
-                        body.get("celsius")
-                        if step.operation_id == "getTemperature"
-                        else None,
-                    )
-                )
-    return tuple(calls)
-
-
-def readings(run: int, file: str) -> list[float]:
-    """The temperatures the Arazzo ``file`` reads in ``run``, in order."""
-    return [c.celsius for c in walk(run) if c.plan == file and c.celsius is not None]
-
-
-def sequence_text(run: int) -> str:
-    """Every call in ``run`` as plain text, one per line, under its file."""
-    lines = []
-    plan = None
-    for call in walk(run):
-        name = call.plan or call.caller
-        if name != plan:
-            lines.append(f"# {name}")
-            plan = name
-        lines.append(
-            f"{call.number:>2}  {call.request:<34} -> {call.response}"
-            f"   [setpoint {call.setpoint:g}, count {call.count}]"
-        )
-    return "\n".join(lines) + "\n"
-
-
-# What each file does, in one line per step. Consecutive sequence clauses that
-# call the same operations fold into one row group, "Sequence ×9".
-
-
-@dataclass(frozen=True)
-class Row:
-    """One step of a file, folded across the clauses of its group."""
-
-    label: str
-    request: str
-    check: str
-
-
-def _fmt(value: Any) -> str:
-    if isinstance(value, bool):
-        return "true" if value else "false"
-    if isinstance(value, int | float):
-        return f"{value:g}"
-    return str(value)
-
-
-def _span(values: Sequence[Any]) -> str:
-    if all(v == values[0] for v in values):
-        return _fmt(values[0])
-    return f"{_fmt(min(values))}…{_fmt(max(values))}"
-
-
-def _request(steps: Sequence[Step]) -> str:
-    first = steps[0]
-    if first.payload is None:
-        return f"{first.method} {first.path}"
-    fields = ", ".join(
-        f'"{key}": {_span([s.payload[key] for s in steps if s.payload])}'
-        for key in first.payload
-    )
-    return f"{first.method} {first.path} {{{fields}}}"
-
-
-def _sent(clause: Clause) -> dict[str, Any]:
-    sent: dict[str, Any] = {}
-    for step in clause.steps:
-        sent.update(step.payload or {})
-    return sent
-
-
-def _check(steps: Sequence[Step], sent: Sequence[dict[str, Any]]) -> str:
-    """What the steps check, beyond status 200, in words."""
-    found: dict[str | None, list[dict[str, list[Any]]]] = {}
-    for step in steps:
-        ops: dict[str | None, dict[str, list[Any]]] = {}
-        for condition in step.conditions:
-            for c in comparisons(condition):
-                if c.field is None and c.op == "==" and c.value == 200:
-                    continue
-                ops.setdefault(c.field, {}).setdefault(c.op, []).append(c.value)
-        for field, by_op in ops.items():
-            found.setdefault(field, []).append(by_op)
-    words = []
-    for field, per_step in found.items():
-        name = "status" if field is None else field
-        sent_values = [s.get(name) for s in sent]
-        if all(set(o) == {"=="} for o in per_step):
-            values = [o["=="][0] for o in per_step]
-            if values == sent_values:
-                words.append(f"{name} is the value sent")
-            else:
-                words.append(f"{name} is {_span(values)}")
-        elif all(set(o) == {">=", "<="} for o in per_step):
-            lows = [o[">="][0] for o in per_step]
-            highs = [o["<="][0] for o in per_step]
-            gaps = {
-                (h - s, s - lo)
-                for lo, h, s in zip(lows, highs, sent_values, strict=True)
-                if s is not None
-            }
-            if len(gaps) == 1 and None not in sent_values:
-                (gap,) = gaps
-                if gap[0] == gap[1]:
-                    words.append(f"{name} within {gap[0]:g} of the value sent")
-                    continue
-            words.append(f"{name} {_fmt(min(lows))} to {_fmt(max(highs))}")
-        else:
-            used = sorted({op for o in per_step for op in o})
-            words.append(f"{name} {' and '.join(used)} a value")
-    return ", ".join(words) or "status 200"
-
-
-def _groups(plan: Plan) -> list[list[Clause]]:
-    """The plan's clauses, with consecutive same-shape sequence clauses together."""
-    groups: list[list[Clause]] = []
-    for clause in plan.clauses:
-        shape = [s.operation_id for s in clause.steps]
-        if (
-            groups
-            and clause.kind == "Sequence"
-            and groups[-1][0].kind == "Sequence"
-            and [s.operation_id for s in groups[-1][0].steps] == shape
-        ):
-            groups[-1].append(clause)
-        else:
-            groups.append([clause])
-    return groups
-
-
-def rows(plan: Plan) -> list[Row]:
-    """The file's steps as rows, with repeated sequence clauses folded together."""
-    found = []
-    for group in _groups(plan):
-        count = len(group)
-        label = group[0].kind if count == 1 else f"{group[0].kind} ×{count}"
-        sent = [_sent(c) for c in group]
-        for i in range(len(group[0].steps)):
-            steps = [c.steps[i] for c in group]
-            found.append(
-                Row(label if i == 0 else "", _request(steps), _check(steps, sent))
-            )
-    return found
-
-
-# Drawing. Fixed colours on a white background, so the image reads the same on a
-# light or dark page.
-
-WIDTH = 900
-SANS = "-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif"
-MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, monospace"
-INK = "#1a1a1a"
-MUTED = "#5f5e5a"
-LINE = "#888780"
-GRID = "#e7e7e7"
-FAINT = "#d3d1c7"
-BLUE = "#185fa5"
-PURPLE = "#534ab7"
-PURPLE_FILL = "#eeedfe"
-GRAY_FILL = "#f1efe8"
-TEAL = "#0f6e56"
-TEAL_FILL = "#e1f5ee"
-AMBER = "#8a5a00"
-AMBER_FILL = "#fdf3dc"
-RED = "#a32d2d"
-
-
-def _text(
-    x: float,
-    y: float,
-    text: str,
-    *,
-    size: int = 13,
-    anchor: str = "start",
-    weight: int = 400,
-    color: str = INK,
-    mono: bool = False,
-) -> str:
-    family = MONO if mono else SANS
-    return (
-        f'<text x="{x:g}" y="{y:g}" font-family="{family}" font-size="{size}" '
-        f'font-weight="{weight}" fill="{color}" text-anchor="{anchor}">'
-        f"{escape(text)}</text>"
-    )
-
-
-def _halo(text: str) -> str:
-    """Give a ``<text>`` a white outline, so it reads over the lines under it."""
-    return text.replace(
-        "<text ", '<text stroke="#ffffff" stroke-width="3" paint-order="stroke" ', 1
-    )
-
-
-def _box(
-    x: float, y: float, w: float, h: float, fill: str, stroke: str, dash: bool = False
-) -> str:
-    dashes = ' stroke-dasharray="5 3"' if dash else ""
-    return (
-        f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" rx="6" '
-        f'fill="{fill}" stroke="{stroke}" stroke-width="1"{dashes}/>'
-    )
-
-
-def _arrow(x1: float, y: float, x2: float, color: str = INK, dash: bool = False) -> str:
-    head = -8 if x2 > x1 else 8
-    dashes = ' stroke-dasharray="6 4"' if dash else ""
-    return (
-        f'<line x1="{x1:g}" y1="{y:g}" x2="{x2:g}" y2="{y:g}" stroke="{color}" '
-        f'stroke-width="1.5"{dashes}/>'
-        f'<path d="M{x2 + head:g} {y - 5:g} L{x2:g} {y:g} L{x2 + head:g} {y + 5:g}" '
-        f'fill="none" stroke="{color}" stroke-width="1.5"/>'
-    )
-
-
-def _down(x: float, y1: float, y2: float, color: str) -> str:
-    return (
-        f'<line x1="{x:g}" y1="{y1:g}" x2="{x:g}" y2="{y2:g}" stroke="{color}" '
-        f'stroke-width="1.5"/>'
-        f'<path d="M{x - 5:g} {y2 - 8:g} L{x:g} {y2:g} L{x + 5:g} {y2 - 8:g}" '
-        f'fill="none" stroke="{color}" stroke-width="1.5"/>'
-    )
-
-
-SCRIPT_X, RUNNER_X, SIM_X = 110, 450, 790
-SEQUENCE_HEIGHT = 520
-
-
-def _sequence(run: int) -> list[str]:
-    names = "one of " + " · ".join(p.name for p in plans())
-    parts = [
-        _text(30, 34, f"How a run works: run {run} of {RUNS}", size=18, weight=600),
-        _text(
-            30,
-            56,
-            "A deployment runs one plan. Before each of its runs, the run script "
-            "sets the run number here, so run n always reads the same values.",
-            color=MUTED,
-        ),
-        _box(RUNNER_X - 275, 72, 550, 52, AMBER_FILL, AMBER, dash=True),
-        _text(
-            RUNNER_X,
-            93,
-            "Arazzo file: the deployment's plan",
-            anchor="middle",
-            weight=600,
-        ),
-        _text(RUNNER_X, 113, names, size=11, anchor="middle", mono=True, color=AMBER),
-        _down(RUNNER_X, 124, 156, AMBER),
-        _text(RUNNER_X + 8, 145, "lists the plan's calls", size=11, color=AMBER),
-    ]
-    heads = (
-        (SCRIPT_X, RUN_SCRIPT, "yours: sets, then starts", GRAY_FILL, LINE),
-        (RUNNER_X, RUNNER, "runs the deployment", PURPLE_FILL, PURPLE),
-        (SIM_X, "Thermostat simulator", "answers each call", TEAL_FILL, TEAL),
-    )
-    for x, title, sub, fill, stroke in heads:
-        parts.append(_box(x - 85, 158, 170, 46, fill, stroke))
-        parts.append(_text(x, 178, title, anchor="middle", weight=600))
-        parts.append(_text(x, 195, sub, size=12, anchor="middle", color=MUTED))
-        parts.append(
-            f'<line x1="{x}" y1="204" x2="{x}" y2="472" stroke="{LINE}" '
-            f'stroke-width="1" stroke-dasharray="4 4"/>'
-        )
-    messages = (
-        (
-            SCRIPT_X,
-            SIM_X,
-            250,
-            "1. Set the run",
-            f'PUT /simulator {{"run": {run}}}',
-        ),
-        (SCRIPT_X, RUNNER_X, 300, f"2. Start run {run}", "of the deployment"),
-        (RUNNER_X, SIM_X, 350, "3. The plan's calls", "in its file's order"),
-        (SIM_X, RUNNER_X, 400, "4. The answers", "checked against each step"),
-        (RUNNER_X, SCRIPT_X, 450, f"5. Run {run}'s result", "pass or fail"),
-    )
-    for start, end, y, title, detail in messages:
-        left = min(start, end)
-        mono = detail.startswith("PUT ")
-        parts.append(_text(left + 12, y - 22, title, size=12, weight=600))
-        parts.append(
-            _text(
-                left + 12,
-                y - 8,
-                detail,
-                size=11,
-                color=INK if mono else MUTED,
-                mono=mono,
-            )
-        )
-        parts.append(
-            _arrow(
-                start,
-                y,
-                end,
-                color=TEAL if SIM_X in (start, end) else INK,
-                dash=start == SIM_X,
-            )
-        )
-    parts.append(
-        _text(
-            SCRIPT_X - 85,
-            500,
-            f"Then the next run, up to run {RUNS}: one plan, {RUNS} runs, "
-            f"{RUNS} results.",
-            size=12,
-            weight=600,
-        )
-    )
-    return parts
-
-
-@dataclass(frozen=True)
-class _Series:
-    values: Sequence[float]
-    color: str
-    dashed: bool = False
-    label: str = ""
-
-
-def _chart(
-    x: float,
-    y: float,
-    w: float,
-    h: float,
-    title: str,
-    xlabel: str,
-    xticks: Sequence[str],
-    series: Sequence[_Series],
-    ylim: tuple[float, float],
-    *,
-    highlight: int | None = None,
-    every: int = 1,
-    background: Sequence[Sequence[float]] = (),
-) -> list[str]:
-    left, right, top, bottom = x + 52, x + w - 12, y + 30, y + h - 44
-    low, high = ylim
-    count = len(xticks)
-
-    def px(i: int) -> float:
-        return left + (right - left) * (i / (count - 1) if count > 1 else 0.5)
-
-    def py(v: float) -> float:
-        return bottom - (bottom - top) * (v - low) / (high - low)
-
-    parts = [_text(x, y + 14, title, size=13, weight=600)]
-    step = 1 if high - low <= 6 else 2
-    value = low
-    while value <= high + 1e-9:
-        parts.append(
-            f'<line x1="{left:g}" y1="{py(value):g}" x2="{right:g}" y2="{py(value):g}" '
-            f'stroke="{GRID}" stroke-width="1"/>'
-        )
-        parts.append(
-            _text(
-                left - 6,
-                py(value) + 4,
-                f"{value:g}",
-                size=11,
-                anchor="end",
-                color=MUTED,
-            )
-        )
-        value += step
-    for i, label in enumerate(xticks):
-        if i % every == 0 or i == count - 1:
-            parts.append(
-                _text(px(i), bottom + 16, label, size=11, anchor="middle", color=MUTED)
-            )
-    parts.append(
-        _text(
-            (left + right) / 2,
-            bottom + 34,
-            xlabel,
-            size=12,
-            anchor="middle",
-            color=MUTED,
-        )
-    )
-    parts.append(
-        f'<text x="{x + 12:g}" y="{(top + bottom) / 2:g}" font-family="{SANS}" '
-        f'font-size="12" fill="{MUTED}" text-anchor="middle" '
-        f'transform="rotate(-90 {x + 12:g} {(top + bottom) / 2:g})">'
-        "Temperature, °C</text>"
-    )
-    for values in background:
-        points = " ".join(f"{px(i):.1f},{py(v):.1f}" for i, v in enumerate(values))
-        parts.append(
-            f'<polyline points="{points}" fill="none" stroke="{FAINT}" '
-            f'stroke-width="1"/>'
-        )
-    for s in series:
-        points = " ".join(f"{px(i):.1f},{py(v):.1f}" for i, v in enumerate(s.values))
-        dash = ' stroke-dasharray="6 4"' if s.dashed else ""
-        width = 1.5 if s.dashed else 2
-        parts.append(
-            f'<polyline points="{points}" fill="none" stroke="{s.color}" '
-            f'stroke-width="{width}"{dash}/>'
-        )
-        if not s.dashed:
-            for i, v in enumerate(s.values):
-                radius = 5 if highlight == i else (2 if count > 12 else 3)
-                parts.append(
-                    f'<circle cx="{px(i):.1f}" cy="{py(v):.1f}" r="{radius}" '
-                    f'fill="{s.color}"/>'
-                )
-        if s.label and s.dashed:
-            last = s.values[-1]
-            parts.append(
-                _text(
-                    right, py(last) - 6, s.label, size=11, anchor="end", color=s.color
-                )
-            )
-        elif s.label:
-            first = s.values[0]
-            parts.append(
-                _halo(
-                    _text(
-                        px(0) + 8,
-                        py(first) - 10,
-                        s.label,
-                        size=11,
-                        weight=600,
-                        color=s.color,
-                    )
-                )
-            )
-    if highlight is not None:
-        hx, hv = px(highlight), series[0].values[highlight]
-        anchor = "middle"
-        if highlight < count / 8:
-            anchor = "start"
-        elif highlight > count * 7 / 8:
-            anchor = "end"
-        parts.append(
-            _text(
-                hx,
-                py(hv) - 10,
-                f"run {highlight + 1}: {hv:.1f}",
-                size=11,
-                anchor=anchor,
-                weight=600,
-                color=BLUE,
-            )
-        )
-    return parts
-
-
-def _limits(plan: Plan) -> tuple[float, float]:
-    """The band the file's temperature reads check, from its first one."""
-    for clause in plan.clauses:
-        for step in clause.steps:
-            if step.operation_id == "getTemperature":
-                found = {
-                    c.op: c.value for cond in step.conditions for c in comparisons(cond)
-                }
-                return float(found[">="]), float(found["<="])
-    raise ValueError(f"{plan.file} reads no temperature")
-
-
-def _setpoints(plan: Plan) -> list[float]:
-    """The setpoint each sequence clause sends, or the case's own, 21 °C."""
-    return [
-        float(_sent(c).get("celsius", DEFAULT_SETPOINT))
-        for c in plan.clauses
-        if c.kind == "Sequence"
-    ]
-
-
-def svg(run: int) -> str:
-    """How a run works, for ``run``, as one SVG image: the README's first image.
-
-    Raises:
-        ValueError: ``run`` is not 1 to :data:`RUNS`.
-    """
-    walk(run)  # validates the run
-    height = SEQUENCE_HEIGHT + 10
-    body = _sequence(run)
-    return _svg(body, height, f"How a run of the thermostat simulator works, run {run}")
-
-
-def _svg(body: list[str], height: float, label: str) -> str:
-    return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height:g}" '
-        f'viewBox="0 0 {WIDTH} {height:g}" role="img" aria-label="{escape(label)}">\n'
-        f'<rect width="{WIDTH}" height="{height:g}" fill="#ffffff"/>\n'
-        + "\n".join(body)
-        + "\n</svg>\n"
-    )
-
-
-# One plan: its calls in one run, folded the way rows() folds them, then its chart.
-
-PLAN_RUNNER_X, PLAN_SIM_X = 230, 720
-STEP_H = 80
-CHART_H = 260
-
-
-def plan_named(name: str) -> Plan:
-    """The plan whose file is ``<name>.arazzo.yaml``.
-
-    Raises:
-        KeyError: no plan has that name.
-    """
-    for plan in plans():
-        if plan.name == name:
-            return plan
-    raise KeyError(name)
-
-
-def _answer_text(bodies: Sequence[dict[str, Any]]) -> str:
-    if all(b == bodies[0] for b in bodies):
-        return json.dumps(bodies[0])
-    fields = ", ".join(
-        f'"{key}": {_span([b[key] for b in bodies])}' for key in bodies[0]
-    )
-    return f"{{{fields}}}"
-
-
-def _result_text(calls: Sequence[Call]) -> tuple[str, str]:
-    passed = sum(1 for c in calls if c.passed)
-    if passed == len(calls):
-        return ("pass" if len(calls) == 1 else f"all {len(calls)} pass"), TEAL
-    return f"{len(calls) - passed} of {len(calls)} fail", RED
-
-
-def _plan_chart(
-    run: int,
-    plan: Plan,
-    y: float,
-    *,
-    x: float = 30,
-    w: float = WIDTH - 60,
-    grid: bool = False,
-) -> list[str]:
-    sequences = [c for c in plan.clauses if c.kind == "Sequence"]
-    low, high = _limits(plan)
-    limits = [
-        (f"check limit {high:g}", high),
-        (f"check limit {low:g}", low),
-    ]
-    if not sequences:
-        values = [readings(r, plan.file)[0] for r in range(1, RUNS + 1)]
-        title = f"Across all {RUNS} runs: the one reading in each run"
-        short = f"all {RUNS} runs"
-        xlabel, ticks, highlight, every = (
-            "Run",
-            [str(r) for r in range(1, RUNS + 1)],
-            run - 1,
-            5,
-        )
-        dashed = [_Series([v] * RUNS, LINE, True, label) for label, v in limits]
-        others: list[list[float]] = []
-    else:
-        values = readings(run, plan.file)
-        others = [readings(r, plan.file) for r in range(1, RUNS + 1) if r != run]
-        sent = [_sent(c).get("celsius") for c in sequences]
-        highlight, every = None, 1
-        if None in sent:
-            title = f"Run {run}: the reading in each clause"
-            short = f"run {run}, by clause"
-            xlabel, ticks = "Clause", [str(i) for i in range(1, len(values) + 1)]
-            dashed = [
-                _Series([v] * len(values), LINE, True, label) for label, v in limits
-            ]
-        else:
-            setpoints = [float(s) for s in sent if s is not None]
-            dashed = [_Series(setpoints, LINE, True, "setpoint")]
-            if len(set(setpoints)) > 1:
-                title = f"Run {run}: the reading against the setpoint sent"
-                short = f"run {run}, by setpoint"
-                xlabel, ticks = "Setpoint sent, °C", [f"{s:g}" for s in setpoints]
-            else:
-                title = (
-                    f"Run {run}: the reading in each clause, all at {setpoints[0]:g} °C"
-                )
-                short = f"run {run}, {setpoints[0]:g} °C each clause"
-                xlabel, ticks = "Clause", [str(i) for i in range(1, len(values) + 1)]
-    every_value = (
-        values + [v for s in dashed for v in s.values] + [v for o in others for v in o]
-    )
-    ylim = (math.floor(min(every_value)) - 1, math.ceil(max(every_value)) + 1)
-    parts = (
-        []
-        if grid
-        else [
-            _text(
-                30,
-                y,
-                f"Blue: run {run}. Gray: the other runs. Dashed: the setpoint sent, "
-                "or the check's limits.",
-                size=12,
-                color=MUTED,
-            )
-        ]
-    )
-    parts += _chart(
-        x,
-        y + 12,
-        w,
-        CHART_H,
-        f"{plan.case}: {short}" if grid else title,
-        xlabel,
-        ticks,
-        [
-            _Series(values, BLUE, label="" if highlight is not None else f"run {run}"),
-            *dashed,
-        ],
-        ylim,
-        highlight=highlight,
-        every=every,
-        background=others,
-    )
-    return parts
-
-
-def plan_svg(run: int, plan: Plan) -> str:
-    """One plan's calls in ``run``, folded, with its chart, as one SVG image.
-
-    Raises:
-        ValueError: ``run`` is not 1 to :data:`RUNS`.
-    """
-    calls = [c for c in walk(run) if c.plan == plan.file]
-    parts = [
-        _text(30, 34, f"{plan.case}: run {run} of {RUNS}", size=18, weight=600),
-        _text(
-            30,
-            56,
-            f"Run {run} of a deployment of this plan: the calls {plan.file} lists, "
-            "in order, each answer checked against its step.",
-            color=MUTED,
-        ),
-    ]
-    heads = (
-        (PLAN_RUNNER_X, RUNNER, "runs the plan", PURPLE_FILL, PURPLE),
-        (PLAN_SIM_X, "Thermostat simulator", "answers each call", TEAL_FILL, TEAL),
-    )
-    for x, title, sub, fill, stroke in heads:
-        parts.append(_box(x - 85, 74, 170, 46, fill, stroke))
-        parts.append(_text(x, 94, title, anchor="middle", weight=600))
-        parts.append(_text(x, 111, sub, size=12, anchor="middle", color=MUTED))
-    y = 140.0
-    index = 0
-    frames: list[str] = []
-    for group in _groups(plan):
-        top = y
-        count = len(group)
-        label = group[0].kind if count == 1 else f"{group[0].kind} ×{count}"
-        detail = (
-            group[0].summary if count == 1 else f"{count} clauses, one after another"
-        )
-        frames.append(_box(40, top, WIDTH - 80, 0, "none", AMBER, dash=True))
-        parts.append(_text(52, top + 18, label, size=12, weight=600, color=AMBER))
-        parts.append(_text(52, top + 34, detail, size=11, color=MUTED))
-        y += 30
-        sent = [_sent(c) for c in group]
-        per_clause = len(group[0].steps)
-        group_calls = calls[index : index + count * per_clause]
-        index += count * per_clause
-        for i in range(per_clause):
-            steps = [c.steps[i] for c in group]
-            step_calls = group_calls[i::per_clause]
-            bodies = [json.loads(c.response) for c in step_calls]
-            result, color = _result_text(step_calls)
-            parts.append(
-                _text(PLAN_RUNNER_X + 12, y + 14, _request(steps), size=12, mono=True)
-            )
-            parts.append(_arrow(PLAN_RUNNER_X, y + 22, PLAN_SIM_X, color=TEAL))
-            parts.append(
-                _text(
-                    PLAN_RUNNER_X + 12, y + 46, _answer_text(bodies), size=12, mono=True
-                )
-            )
-            parts.append(
-                _arrow(PLAN_SIM_X, y + 54, PLAN_RUNNER_X, color=TEAL, dash=True)
-            )
-            parts.append(
-                _text(
-                    PLAN_RUNNER_X + 12,
-                    y + 70,
-                    f"check: {_check(steps, sent)}",
-                    size=11,
-                    color=MUTED,
-                )
-            )
-            parts.append(
-                _text(
-                    PLAN_SIM_X - 12,
-                    y + 70,
-                    result,
-                    size=11,
-                    weight=600,
-                    color=color,
-                    anchor="end",
-                )
-            )
-            y += STEP_H
-        frames[-1] = _box(40, top, WIDTH - 80, y - top + 4, "none", AMBER, dash=True)
-        y += 16
-    for x, *_ in heads:
-        parts.insert(
-            0,
-            f'<line x1="{x}" y1="120" x2="{x}" y2="{y - 12:g}" stroke="{LINE}" '
-            f'stroke-width="1" stroke-dasharray="4 4"/>',
-        )
-    parts = frames + parts
-    parts += _plan_chart(run, plan, y + 16)
-    height = y + 16 + 12 + CHART_H + 20
-    return _svg(parts, height, f"{plan.case}, run {run}: its calls and readings")
-
-
-def charts_svg(run: int) -> str:
-    """What each of the four plans reads, as one 2 by 2 grid of charts.
-
-    Raises:
-        ValueError: ``run`` is not 1 to :data:`RUNS`.
-    """
-    walk(run)  # validates the run
-    w = (WIDTH - 60 - 20) / 2
-    parts = [
-        _text(
-            30,
-            20,
-            f"Blue: run {run}. Gray: the other {RUNS - 1} runs. Dashed: the setpoint "
-            "sent, or the check's limits.",
-            size=12,
-            color=MUTED,
-        )
-    ]
-    for i, plan in enumerate(plans()):
-        x = 30 + (i % 2) * (w + 20)
-        y = 30 + (i // 2) * (CHART_H + 20)
-        parts += _plan_chart(run, plan, y, x=x, w=w, grid=True)
-    height = 30 + 2 * (CHART_H + 20) + 10
-    return _svg(parts, height, f"What each plan reads, run {run}")
-
-
-# The How it works tab: the API, the equation worked through, and the charts.
+# The How it works page: the API, the equations worked through, and the charts.
 
 WORKED = (
     ("Temperature check", DEFAULT_SETPOINT, 1),
@@ -869,11 +62,23 @@ WORKED = (
     ("Setpoint hold, clause 5", 23.0, 5),
     ("Setpoint sweep, clause 1", 17.0, 1),
 )
-"""Readings the plans take, as (where, setpoint, count), to work through."""
+"""Temperatures the plans read, as (where, setpoint, count), to work through."""
+
+WORKED_AIRFLOW = (
+    ("Airflow check, vent 1", 1, DEFAULT_FAN),
+    ("Airflow check, vent 3", 3, DEFAULT_FAN),
+    ("Airflow check, exhaust", 1, FanSettings(mode="exhaust")),
+    ("Fan grid, damper 30°, 600 rpm", 1, FanSettings(rpm=600, damper=30)),
+)
+"""Airflows the plans read, as (where, vent, fan), to work through."""
 
 
-def _example(schema: dict[str, Any]) -> dict[str, Any]:
-    name = schema["$ref"].rsplit("/", 1)[1]
+def _example(media: dict[str, Any]) -> dict[str, Any]:
+    """The media type's own example, or one made from its schema's examples."""
+    if "example" in media:
+        example: dict[str, Any] = media["example"]
+        return example
+    name = media["schema"]["$ref"].rsplit("/", 1)[1]
     properties = contract()["components"]["schemas"][name]["properties"]
     return {k: v["examples"][0] for k, v in properties.items()}
 
@@ -889,6 +94,8 @@ class _Operation:
     operation_id: str | None
     request: dict[str, Any] | None
     responses: tuple[tuple[str, str, dict[str, Any]], ...]
+    parameters: tuple[tuple[str, str, str], ...] = ()
+    """Each query parameter's name, type and description. All are required."""
 
 
 def _contract_operations() -> list[_Operation]:
@@ -903,14 +110,18 @@ def _contract_operations() -> list[_Operation]:
                     operation["summary"],
                     operation["description"],
                     operation["operationId"],
-                    _example(body["application/json"]["schema"]) if body else None,
+                    _example(body["application/json"]) if body else None,
                     tuple(
                         (
                             status,
                             response["description"],
-                            _example(response["content"]["application/json"]["schema"]),
+                            _example(response["content"]["application/json"]),
                         )
                         for status, response in operation["responses"].items()
+                    ),
+                    tuple(
+                        (p["name"], p["schema"]["type"], p["description"])
+                        for p in operation.get("parameters", [])
                     ),
                 )
             )
@@ -918,14 +129,19 @@ def _contract_operations() -> list[_Operation]:
 
 
 def _control_operations(current: int) -> list[_Operation]:
-    state = {"run": current, "setpoint": DEFAULT_SETPOINT, "count": 0}
+    state = {
+        "run": current,
+        "setpoint": DEFAULT_SETPOINT,
+        "count": 0,
+        "fan": asdict(DEFAULT_FAN),
+    }
     return [
         _Operation(
             "GET",
             "/simulator",
             "Read the simulator's state",
-            "The run, the setpoint and the count: how many times the temperature has "
-            "been read at that setpoint.",
+            "The run, the setpoint, the count (how many times the temperature has "
+            "been read at that setpoint) and the fan.",
             None,
             None,
             (("200", "Successful Response", state),),
@@ -935,8 +151,9 @@ def _control_operations(current: int) -> list[_Operation]:
             "/simulator",
             "Set the run",
             "Goes to the start of that run: the setpoint goes back to "
-            f"{DEFAULT_SETPOINT:g} °C and the count to 0. Send only the run; during a "
-            "run, POST /setpoint changes the setpoint.",
+            f"{DEFAULT_SETPOINT:g} °C, the count to 0 and the fan to its defaults. "
+            "Send only the run; during a run, POST /setpoint changes the setpoint and "
+            "POST /fan the fan.",
             None,
             {"run": current},
             (
@@ -966,8 +183,15 @@ def _operation(op: _Operation) -> str:
         else ""
     )
     request = ""
+    for name, kind, description in op.parameters:
+        request += (
+            '<div class="op-section">Query parameter <span class="required">required'
+            "</span></div>"
+            f"<p><code><b>{escape(name)}</b></code> ({escape(kind)}): "
+            f"{escape(description)}</p>"
+        )
     if op.request is not None:
-        request = (
+        request += (
             '<div class="op-section">Request body <span class="required">required'
             '</span><span class="media">application/json</span></div>'
             f"{_json(op.request)}"
@@ -1010,7 +234,7 @@ def _signed(value: float) -> str:
 
 
 def _worked_table(run: int) -> str:
-    """The readings worked through, grouped into inputs, the terms and the output."""
+    """The temperatures worked through: the inputs, the terms and the output."""
     body = []
     for where, setpoint, count in WORKED:
         body.append(
@@ -1022,44 +246,93 @@ def _worked_table(run: int) -> str:
             f'<td class="out"><b>{reading(run, setpoint, count):.1f}</b></td>'
             "</tr>"
         )
-    return f"""<table class="numbers worked">
+    return f"""<div class="wide"><table class="numbers worked">
 <colgroup><col><col span="3" class="in"><col span="3" class="calc"><col class="out">
 </colgroup>
 <tr class="groups"><th></th><th colspan="3">Inputs</th>
 <th colspan="3">Calculated from the inputs</th><th>Output</th></tr>
 <tr><th>Example</th><th>Run</th><th>Setpoint</th><th>Count</th>
 <th>Setpoint error<span>from setpoint</span></th><th>Drift<span>from run</span></th>
-<th>Creep<span>from count</span></th><th>Reading<span>setpoint + the three</span></th>
+<th>Creep<span>from count</span></th><th>°C<span>setpoint + the three</span></th>
 </tr>
 {"".join(body)}
-</table>"""
+</table></div>"""
+
+
+def _airflow_table(run: int) -> str:
+    """The airflows worked through: the inputs, the shares and the output."""
+    body = []
+    for where, vent, fan in WORKED_AIRFLOW:
+        body.append(
+            "<tr>"
+            f"<td>{escape(where)}</td><td>{run}</td><td>{vent}</td><td>{fan.mode}</td>"
+            f"<td>{fan.rpm}</td><td>{fan.damper}</td>"
+            f"<td>{VENTS[vent]}</td><td>{MODES[fan.mode]:.2f}</td>"
+            f"<td>{fan.rpm / DEFAULT_RPM:.3f}</td>"
+            f"<td>{damper_share(fan.damper):.2f}</td>"
+            f"<td>{filter_share(run):.3f}</td>"
+            f'<td class="out"><b>{airflow(run, vent, fan)}</b></td>'
+            "</tr>"
+        )
+    return f"""<div class="wide"><table class="numbers worked">
+<colgroup><col><col span="5" class="in"><col span="5" class="calc"><col class="out">
+</colgroup>
+<tr class="groups"><th></th><th colspan="5">Inputs</th>
+<th colspan="5">Calculated from the inputs</th><th>Output</th></tr>
+<tr><th>Example</th><th>Run</th><th>Vent</th><th>Mode</th><th>Rpm</th><th>Damper</th>
+<th>Vent<span>cfm</span></th><th>Mode<span>share</span></th>
+<th>Speed<span>rpm / {DEFAULT_RPM}</span></th><th>Damper<span>share</span></th>
+<th>Filter<span>from run</span></th><th>cfm<span>the five multiplied</span></th>
+</tr>
+{"".join(body)}
+</table></div>"""
+
+
+def _charts(view: View) -> str:
+    """Every plan's charts in the run shown, two to a row, under their headings."""
+    parts = []
+    for group, names in GROUPS.items():
+        drawn = "".join(
+            f'<a href="{view.link(plan=plan)}">{chart_svg(view.run, plan, case)}</a>'
+            for plan in map(plan_named, names)
+            for case in plan.cases
+        )
+        parts.append(f'<h4>{group} plans</h4>\n<div class="charts">{drawn}</div>')
+    return f'<p class="muted">{legend(view.run)}</p>\n' + "\n".join(parts)
 
 
 def _how_it_works(view: View, base_url: str) -> str:
     run, current = view.run, view.current
     answer = reading(current, DEFAULT_SETPOINT, 1)
+    air = airflow(current, 1)
+    fan = DEFAULT_FAN
+    fan_text = f"{fan.mode}, {fan.rpm} rpm, damper {fan.damper}"
+    modes = ", ".join(f"{name} {share:.0%}" for name, share in MODES.items())
+    vents = ", ".join(f"{cfm} at vent {vent}" for vent, cfm in VENTS.items())
+    fall = 1 - airflow(RUNS, 1) / airflow(1, 1)
     base_url = escape(base_url)  # it comes from the request's Host header
     put = (
         f"curl -X PUT {base_url}/simulator "
         f"-H 'Content-Type: application/json' -d '{{\"run\": {current}}}'"
     )
-    names = ", ".join(escape(p.case) for p in plans())
-    taken = sum(len(readings(run, p.file)) for p in plans())
     return f"""<p class="source">Thermostat Simulator API, from
 <a href="/openapi.yaml">thermostat-simulator.openapi.yaml</a>.</p>
-<p>A stand-in for a thermostat. Four test plans are included ({names}). Every
-temperature it answers comes from one fixed equation.</p>
+<p>A stand-in for a thermostat that also runs a fan. It comes with {len(plans())} test
+plans, listed above. Every temperature it answers comes from one fixed equation, and
+every airflow from another.</p>
 <h3>The API</h3>
 {_api(current)}
-<p>Try it: set run {current}, reset the thermostat and read the temperature. Repeat
-the reset and the read as often as you like and the answer is the same.</p>
+<p>Try it: set run {current}, reset the thermostat, then read the temperature and the
+airflow at vent 1. Repeat the reset and the reads as often as you like and the answers
+are the same.</p>
 <pre><code>{put}
 curl -X POST {base_url}/reset
-curl {base_url}/temperature     # {{"celsius": {answer}}}, every time</code></pre>
+curl {base_url}/temperature         # {{"celsius": {answer}}}, every time
+curl '{base_url}/airflow?vent=1'    # {{"cfm": {air}}}, every time</code></pre>
 <h3>What the simulator keeps</h3>
-<p>Three values, held in memory by the one simulator process. Nothing is written to
+<p>Four values, held in memory by the one simulator process. Nothing is written to
 disk, so a restart goes back to run 1. <code>GET /simulator</code> shows them.</p>
-<table>
+<div class="wide"><table>
 <tr><th>Value</th><th>Starts at</th><th>Changed by</th><th>Goes back when</th></tr>
 <tr><td>Run</td><td>1</td><td><code>PUT /simulator</code>, from 1 to {RUNS}:
 the length of the series the charts below draw. Any other run gets a 422.</td>
@@ -1070,10 +343,13 @@ the length of the series the charts below draw. Any other run gets a 422.</td>
 <tr><td>Count</td><td>0</td><td>Each <code>GET /temperature</code> adds 1</td>
 <td>The setpoint changes to a new value, <code>POST /reset</code> or
 <code>PUT /simulator</code></td></tr>
-</table>
+<tr><td>Fan</td><td>{fan_text}</td>
+<td><code>POST /fan</code>, all three settings at once</td>
+<td><code>POST /reset</code> or <code>PUT /simulator</code></td></tr>
+</table></div>
 <p>This page never changes them. Its run buttons (<code>?preview=</code>) and the
 thermostat's arrows (<code>?setpoint=</code>) only change what the page shows.</p>
-<h3>Every reading is one fixed equation</h3>
+<h3>Every temperature is one fixed equation</h3>
 <pre class="equation"><code>temperature = setpoint + setpoint error + drift(run) \
 + creep(count)</code></pre>
 <ul>
@@ -1084,24 +360,40 @@ wobble.</li>
 <li><b>Creep</b>: the reading rises a little as the count goes up, by 0.6 °C at
 most. The count is how many times the temperature has been read at this setpoint; a
 new setpoint puts it back to 0.</li>
-<li><code>POST /reset</code> puts the setpoint back to {DEFAULT_SETPOINT:g} °C and
-the count to 0. Every plan calls it in its Setup clause, so every case starts
-from the same state. <code>GET /status</code> changes nothing.</li>
 </ul>
+<h3>Every airflow is one fixed equation too</h3>
+<pre class="equation"><code>airflow = vent × mode × speed × damper \
+× filter(run)</code></pre>
+<ul>
+<li><b>Vent</b>: what each vent gives after a reset, in cubic feet per minute (cfm):
+{vents}.</li>
+<li><b>Mode</b>: the share of the air each mode sends to the vents: {modes}.</li>
+<li><b>Speed</b>: the fan's rpm divided by {DEFAULT_RPM}, so half the speed is half the
+airflow.</li>
+<li><b>Damper</b>: the sine of its angle. Open 90 degrees, it lets all the air through;
+at 30 degrees, half.</li>
+<li><b>Filter</b>: it clogs, so the airflow falls about {fall:.0%} over the {RUNS} runs,
+with a small wobble.</li>
+</ul>
+<p>The two equations have nothing to do with each other: no fan setting changes a
+temperature, and no setpoint changes the airflow. <code>POST /reset</code> puts the
+setpoint back to {DEFAULT_SETPOINT:g} °C, the count to 0 and the fan to {fan_text}.
+Every plan calls it in its Setup clause, so every case starts from the same state.
+<code>GET /status</code> changes nothing.</p>
 <p>Nothing else goes in: no clock, no random numbers, no memory of earlier runs.
-The same run, setpoint and count give the same reading on any machine, any day, so
-repeating a series repeats its history exactly, as the curl calls under The API
-show.</p>
+The same inputs give the same reading on any machine, any day, so repeating a series
+repeats its history exactly, as the curl calls under The API show.</p>
 <h3>Try another run</h3>
 <p class="muted">Step through the runs to see what each plan reads. The
 thermostat's arrows only preview; during a test, <code>POST /setpoint</code> sets
 it.</p>
 {_run_toggle(view)}
-{charts_svg(run)}
+{_charts(view)}
 <h3>Examples: how a reading is built</h3>
-<p>These are only {len(WORKED)} of the {taken} readings the plans take in run {run}: one
-example from each plan. The charts above show all {taken}.</p>
-{_worked_table(run)}"""
+<p>Four of the temperatures the plans read in run {run}:</p>
+{_worked_table(run)}
+<p>And four of the airflows:</p>
+{_airflow_table(run)}"""
 
 
 MIN_SETPOINT, MAX_SETPOINT = 5.0, 35.0
@@ -1185,9 +477,9 @@ def _thermostat(view: View) -> str:
         f'y2="{tick_out[1]:.1f}" stroke="{TEAL}" stroke-width="3"/>',
         f'<circle cx="{knob_x:.1f}" cy="{knob_y:.1f}" r="8" fill="#ffffff" '
         f'stroke="{AMBER}" stroke-width="3"/>',
-        _text(cx, 112, f"{room:.1f}°", size=44, anchor="middle", weight=600),
-        _text(cx, 132, "ROOM, °C", size=10, anchor="middle", color=MUTED),
-        _text(
+        text(cx, 112, f"{room:.1f}°", size=44, anchor="middle", weight=600),
+        text(cx, 132, "ROOM, °C", size=10, anchor="middle", color=MUTED),
+        text(
             cx,
             160,
             f"SET {view.setpoint:g}°",
@@ -1196,7 +488,7 @@ def _thermostat(view: View) -> str:
             weight=600,
             color=TEAL,
         ),
-        _text(cx, 178, f"RUN {view.current}", size=11, anchor="middle", color=MUTED),
+        text(cx, 178, f"RUN {view.current}", size=11, anchor="middle", color=MUTED),
         _dial_button(
             cx - 32,
             200,
@@ -1235,35 +527,54 @@ def _run_toggle(view: View) -> str:
 </nav>"""
 
 
-def _calls_table(run: int, calls: list[Call]) -> str:
+def _calls_table(run: int, calls: Sequence[Call]) -> str:
     body = []
     for call in calls:
-        checks = "<br>".join(f"<code>{escape(c)}</code>" for c in call.conditions)
+        conditions = call.step.conditions if call.step else ()
+        checks = "<br>".join(f"<code>{escape(c)}</code>" for c in conditions)
         result = "pass" if call.passed else "fail"
         body.append(
             "<tr>"
-            f"<td>{escape(call.clause)}</td>"
+            f"<td>{escape(call.label)}</td>"
             f"<td><code>{escape(call.request)}</code></td><td>{checks}</td>"
             f"<td><code>{escape(call.response)}</code></td>"
             f'<td class="{result}">{result}</td>'
             "</tr>"
         )
-    return f"""<table>
+    return f"""<div class="wide"><table>
 <tr><th>Clause</th><th>Request</th><th>Success criteria</th>
 <th>Answer in run {run}</th><th>Result</th></tr>
 {"".join(body)}
-</table>"""
+</table></div>"""
 
 
 def _plan_panel(view: View, plan: Plan) -> str:
     run = view.run
-    calls = [c for c in walk(run) if c.plan == plan.file]
+    tables = []
+    for case in plan.cases:
+        if len(plan.cases) > 1:
+            tables.append(f"<h4>{escape(case.name)}</h4>")
+        tables.append(_calls_table(run, case_calls(run, plan, case)))
     return f"""<p class="source">{escape(plan.title)}, from
 <a href="/arazzo/{escape(plan.file)}">{escape(plan.file)}</a>.</p>
 {_run_toggle(view)}
-{plan_svg(run, plan)}
+<div class="wide">{plan_svg(run, plan)}</div>
 <h3>Every call in run {run}</h3>
-{_calls_table(run, calls)}"""
+{"".join(tables)}"""
+
+
+def _navigation(view: View) -> str:
+    """The links to How it works and to each plan, the plans in their groups."""
+
+    def link(plan: Plan | None, label: str) -> str:
+        current = ' aria-current="page"' if plan == view.plan else ""
+        return f'<a href="{view.link(plan=plan)}"{current}>{escape(label)}</a>'
+
+    rows = [f"<div>{link(None, HOW_IT_WORKS)}</div>"]
+    for group, names in GROUPS.items():
+        links = "\n".join(link(p, p.label) for p in map(plan_named, names))
+        rows.append(f"<div><b>{group} plans</b>\n{links}</div>")
+    return '<nav class="tabs" aria-label="Sections">\n' + "\n".join(rows) + "\n</nav>"
 
 
 HOW_IT_WORKS = "How it works"
@@ -1279,22 +590,12 @@ def page(
     """The page the simulator serves at ``/``.
 
     ``run`` is the run shown and ``current`` the simulator's own. ``plan`` is the
-    plan tab open, or None for the How it works tab. ``base_url`` is the
+    plan shown, or None for How it works. ``base_url`` is the
     simulator's own address, for the page's curl examples. ``setpoint`` is the
     one the thermostat face shows.
     """
     walk(run)  # validates the run
     view = View(run, current, plan, setpoint)
-    tabs = [
-        f'<a href="{view.link(plan=None)}"'
-        + (' aria-current="page"' if plan is None else "")
-        + f">{HOW_IT_WORKS}</a>"
-    ] + [
-        f'<a href="{view.link(plan=p)}"'
-        + (' aria-current="page"' if p == plan else "")
-        + f">{escape(p.case)}</a>"
-        for p in plans()
-    ]
     panel = _how_it_works(view, base_url) if plan is None else _plan_panel(view, plan)
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -1304,7 +605,7 @@ def page(
 <title>Thermostat simulator: run {current} of {RUNS}</title>
 <style>
 body {{ font-family: {SANS}; color: {INK}; max-width: 940px; margin: 2rem auto;
-  padding: 0 1rem; line-height: 1.5; }}
+  padding: 0 1rem; line-height: 1.5; text-size-adjust: 100%; }}
 code, pre {{ font-family: {MONO}; font-size: 12px; }}
 pre {{ background: {GRAY_FILL}; padding: 10px 14px; border-radius: 6px;
   overflow-x: auto; }}
@@ -1352,7 +653,7 @@ td, th {{ text-align: left; padding: 4px 8px; border-bottom: 1px solid {GRID};
 .responses td, .responses th {{ border-bottom: none; vertical-align: top; }}
 .responses .status {{ width: 60px; font-weight: 700; font-family: {MONO}; }}
 pre.example {{ background: #333333; color: #ffffff; margin: 6px 0 0;
-  padding: 8px 12px; border-radius: 4px; }}
+  padding: 8px 12px; border-radius: 4px; white-space: pre-wrap; }}
 .op.get {{ border-color: #61affe; background: rgba(97, 175, 254, 0.1); }}
 .op.get .method {{ background: #61affe; }}
 .op.post {{ border-color: #49cc90; background: rgba(73, 204, 144, 0.1); }}
@@ -1375,15 +676,29 @@ a.button:hover {{ background: {GRAY_FILL}; }}
 .viewing {{ font-weight: 600; min-width: 60px; text-align: center; }}
 .top svg a:hover circle {{ fill: {GRID}; }}
 .top > svg {{ flex: none; width: 240px; height: 230px; }}
-.tabs {{ display: flex; gap: 4px; border-bottom: 1px solid {LINE};
-  margin-top: 1rem; }}
-.tabs a {{ padding: 8px 16px; border: 1px solid transparent; border-bottom: none;
-  border-radius: 6px 6px 0 0; color: {MUTED}; text-decoration: none; }}
-.tabs a[aria-current] {{ border-color: {LINE}; background: #fff; color: {INK};
-  font-weight: 600; margin-bottom: -1px; }}
+.tabs {{ border: 1px solid {GRID}; border-width: 1px 0; padding: 8px 0;
+  margin-top: 1rem; font-size: 14px; }}
+.tabs div {{ display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; }}
+.tabs b {{ width: 130px; padding-left: 10px; }}
+.tabs a {{ padding: 4px 10px; border-radius: 6px; color: {MUTED};
+  text-decoration: none; }}
+.tabs a:hover {{ background: {GRAY_FILL}; }}
+.tabs a[aria-current] {{ background: {TEAL_FILL}; color: {TEAL}; font-weight: 600; }}
+.charts {{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }}
+.charts svg {{ display: block; width: 100%; }}
+h4 {{ margin: 1.5rem 0 0.5rem; }}
+.wide {{ overflow-x: auto; }}
 .pass {{ color: {TEAL}; font-weight: 600; }}
 .fail {{ color: {RED}; font-weight: 600; }}
 svg {{ max-width: 100%; height: auto; }}
+@media (max-width: 700px) {{
+  .top {{ flex-direction: column; align-items: flex-start; gap: 16px; }}
+  .charts {{ grid-template-columns: 1fr; }}
+  .tabs b {{ width: 100%; margin-top: 6px; }}
+  .op > summary {{ flex-wrap: wrap; }}
+  .wide svg {{ max-width: none; width: 760px; }}
+  .wide table {{ min-width: 640px; }}
+}}
 </style>
 </head>
 <body>
@@ -1397,9 +712,7 @@ equation answers at that setpoint in run {current}: the further from
 {DEFAULT_SETPOINT:g} °C, the further the room falls short.</p>
 </div>
 </header>
-<nav class="tabs" aria-label="Sections">
-{chr(10).join(tabs)}
-</nav>
+{_navigation(view)}
 <section>
 {panel}
 </section>

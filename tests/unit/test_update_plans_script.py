@@ -10,6 +10,7 @@ import yaml
 
 from tests.conftest import ROOT
 from thermostat_simulator.cli import main
+from thermostat_simulator.page.arazzo import FILES
 
 SCRIPT = ROOT / "examples" / "update-plans-with-your-specification-url.sh"
 URL = "https://app.knilb.com/specs/0a1b2c3d-0000-4000-8000-00000000000f"
@@ -52,24 +53,27 @@ def test_sets_the_url_and_changes_nothing_else(exported: Path) -> None:
     before = contents(exported)
     code, out = set_url(exported, URL)
     assert code == 0
-    assert urls(exported) == [URL] * 4
+    assert urls(exported) == [URL] * len(FILES)
     packaged = "../openapi/thermostat-simulator.openapi.yaml"
     after = {name: t.replace(URL, packaged) for name, t in contents(exported).items()}
     assert after == before
-    assert out.count("  knilb-files/arazzo/knilb-plan-") == 4
+    assert [line.strip() for line in out.splitlines() if line.startswith("  ")] == [
+        f"knilb-files/arazzo/{file}" for file in sorted(FILES)
+    ]
+    assert "Done: 10 plans.\n" in out
 
 
 def test_can_be_run_again_and_takes_a_folder(exported: Path) -> None:
     (exported / "knilb-files").rename(exported / "my files")
     assert set_url(exported, URL, "my files")[0] == 0
     assert set_url(exported, LOCAL, "my files")[0] == 0
-    assert urls(exported) == [LOCAL] * 4
+    assert urls(exported) == [LOCAL] * len(FILES)
 
 
 @pytest.mark.parametrize("extra", ["/", "?tab=operations", "#operations"])
 def test_drops_what_follows_the_id(exported: Path, extra: str) -> None:
     assert set_url(exported, URL + extra)[0] == 0
-    assert urls(exported) == [URL] * 4
+    assert urls(exported) == [URL] * len(FILES)
 
 
 @pytest.mark.parametrize(
@@ -92,12 +96,22 @@ def test_any_other_url_changes_nothing(exported: Path, url: str) -> None:
     assert contents(exported) == before
 
 
-def test_a_missing_plan_changes_nothing(exported: Path) -> None:
-    arazzo = exported / "knilb-files" / "arazzo"
-    (arazzo / "knilb-plan-setpoint-sweep.arazzo.yaml").unlink()
+def test_updates_the_plans_that_are_there(exported: Path) -> None:
+    for file in FILES[1:]:
+        (exported / "knilb-files" / "arazzo" / file).unlink()
+    code, out = set_url(exported, URL)
+    assert code == 0
+    assert urls(exported) == [URL]
+    assert "Done: 1 plan.\n" in out
+
+
+def test_a_folder_without_plans_changes_nothing(exported: Path) -> None:
+    for file in FILES:
+        (exported / "knilb-files" / "arazzo" / file).unlink()
     before = contents(exported)
     code, out = set_url(exported, URL)
     assert code == 1
+    assert out.startswith("Can't find any plans in knilb-files/arazzo.")
     assert "thermostat-simulator export -o knilb-files\n" in out
     assert contents(exported) == before
 

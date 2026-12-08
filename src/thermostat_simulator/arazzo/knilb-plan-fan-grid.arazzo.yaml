@@ -1,0 +1,208 @@
+# The fan grid: three fan speeds at each of three damper angles.
+#
+# The setup checks the thermostat is online and resets it with POST /reset, which
+# also puts the fan back to supply, 900 rpm, damper 90. Each of the nine sequence
+# clauses then sets the speed and the damper in one call and reads the airflow at
+# vent 1.
+#
+# sourceDescriptions[0].url points at the Thermostat Simulator API in this
+# repository. Before importing the file into Knilb, replace it with the address
+# of your own copy of that specification in Knilb (see the README).
+arazzo: 1.0.1
+info:
+  title: Thermostat fan grid
+  summary: Run the fan at three speeds with the damper at three angles
+  version: 1.0.0
+sourceDescriptions:
+  - name: thermostat
+    url: ../openapi/thermostat-simulator.openapi.yaml
+    type: openapi
+workflows:
+  - workflowId: fan-grid
+    summary: Fan grid
+    dependsOn: [reset-thermostat]
+    steps:
+      - stepId: run-damper-30-rpm-600
+        workflowId: damper-30-rpm-600
+      - stepId: run-damper-30-rpm-900
+        workflowId: damper-30-rpm-900
+      - stepId: run-damper-30-rpm-1200
+        workflowId: damper-30-rpm-1200
+      - stepId: run-damper-60-rpm-600
+        workflowId: damper-60-rpm-600
+      - stepId: run-damper-60-rpm-900
+        workflowId: damper-60-rpm-900
+      - stepId: run-damper-60-rpm-1200
+        workflowId: damper-60-rpm-1200
+      - stepId: run-damper-90-rpm-600
+        workflowId: damper-90-rpm-600
+      - stepId: run-damper-90-rpm-900
+        workflowId: damper-90-rpm-900
+      - stepId: run-damper-90-rpm-1200
+        workflowId: damper-90-rpm-1200
+  - workflowId: reset-thermostat
+    summary: Thermostat is online and reset
+    steps:
+      - stepId: read-status
+        operationId: getStatus
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/online == true
+      - stepId: reset
+        operationId: resetThermostat
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21
+  - workflowId: damper-30-rpm-600
+    summary: Damper 30°, 600 rpm
+    steps:
+      - stepId: run-30-600
+        operationId: setFan
+        requestBody:
+          payload: { "mode": "supply", "rpm": 600, "damper": 30 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/rpm == 600
+      - stepId: read-30-600
+        operationId: getAirflow
+        parameters:
+          - { name: vent, in: query, value: 1 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/cfm >= 32 && $response.body#/cfm <= 48
+  - workflowId: damper-30-rpm-900
+    summary: Damper 30°, 900 rpm
+    steps:
+      - stepId: run-30-900
+        operationId: setFan
+        requestBody:
+          payload: { "mode": "supply", "rpm": 900, "damper": 30 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/rpm == 900
+      - stepId: read-30-900
+        operationId: getAirflow
+        parameters:
+          - { name: vent, in: query, value: 1 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/cfm >= 48 && $response.body#/cfm <= 72
+  - workflowId: damper-30-rpm-1200
+    summary: Damper 30°, 1200 rpm
+    steps:
+      - stepId: run-30-1200
+        operationId: setFan
+        requestBody:
+          payload: { "mode": "supply", "rpm": 1200, "damper": 30 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/rpm == 1200
+      - stepId: read-30-1200
+        operationId: getAirflow
+        parameters:
+          - { name: vent, in: query, value: 1 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/cfm >= 64 && $response.body#/cfm <= 96
+  - workflowId: damper-60-rpm-600
+    summary: Damper 60°, 600 rpm
+    steps:
+      - stepId: run-60-600
+        operationId: setFan
+        requestBody:
+          payload: { "mode": "supply", "rpm": 600, "damper": 60 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/rpm == 600
+      - stepId: read-60-600
+        operationId: getAirflow
+        parameters:
+          - { name: vent, in: query, value: 1 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/cfm >= 55 && $response.body#/cfm <= 83
+  - workflowId: damper-60-rpm-900
+    summary: Damper 60°, 900 rpm
+    steps:
+      - stepId: run-60-900
+        operationId: setFan
+        requestBody:
+          payload: { "mode": "supply", "rpm": 900, "damper": 60 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/rpm == 900
+      - stepId: read-60-900
+        operationId: getAirflow
+        parameters:
+          - { name: vent, in: query, value: 1 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/cfm >= 83 && $response.body#/cfm <= 125
+  - workflowId: damper-60-rpm-1200
+    summary: Damper 60°, 1200 rpm
+    steps:
+      - stepId: run-60-1200
+        operationId: setFan
+        requestBody:
+          payload: { "mode": "supply", "rpm": 1200, "damper": 60 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/rpm == 1200
+      - stepId: read-60-1200
+        operationId: getAirflow
+        parameters:
+          - { name: vent, in: query, value: 1 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/cfm >= 111 && $response.body#/cfm <= 166
+  - workflowId: damper-90-rpm-600
+    summary: Damper 90°, 600 rpm
+    steps:
+      - stepId: run-90-600
+        operationId: setFan
+        requestBody:
+          payload: { "mode": "supply", "rpm": 600, "damper": 90 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/rpm == 600
+      - stepId: read-90-600
+        operationId: getAirflow
+        parameters:
+          - { name: vent, in: query, value: 1 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/cfm >= 64 && $response.body#/cfm <= 96
+  - workflowId: damper-90-rpm-900
+    summary: Damper 90°, 900 rpm
+    steps:
+      - stepId: run-90-900
+        operationId: setFan
+        requestBody:
+          payload: { "mode": "supply", "rpm": 900, "damper": 90 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/rpm == 900
+      - stepId: read-90-900
+        operationId: getAirflow
+        parameters:
+          - { name: vent, in: query, value: 1 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/cfm >= 96 && $response.body#/cfm <= 144
+  - workflowId: damper-90-rpm-1200
+    summary: Damper 90°, 1200 rpm
+    steps:
+      - stepId: run-90-1200
+        operationId: setFan
+        requestBody:
+          payload: { "mode": "supply", "rpm": 1200, "damper": 90 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/rpm == 1200
+      - stepId: read-90-1200
+        operationId: getAirflow
+        parameters:
+          - { name: vent, in: query, value: 1 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/cfm >= 128 && $response.body#/cfm <= 192

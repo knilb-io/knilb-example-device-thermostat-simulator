@@ -1,0 +1,128 @@
+# The guard band: a limit that fails the reading, and a tighter one inside it.
+#
+# The setup checks the thermostat is online and resets it with POST /reset, back
+# to 21 °C. Each of the five sequence clauses then sends its own setpoint, 19 to
+# 23 °C, and reads the temperature. Each read has three limits of its own: no more
+# than 2.5 °C below the setpoint, no more than 1 °C below it (the guard band), and no
+# more than 2.5 °C above it.
+#
+# sourceDescriptions[0].url points at the Thermostat Simulator API in this
+# repository. Before importing the file into Knilb, replace it with the address
+# of your own copy of that specification in Knilb (see the README).
+arazzo: 1.0.1
+info:
+  title: Thermostat guard band
+  summary: Check each reading against a failure limit and a tighter guard limit
+  version: 1.0.0
+sourceDescriptions:
+  - name: thermostat
+    url: ../openapi/thermostat-simulator.openapi.yaml
+    type: openapi
+workflows:
+  - workflowId: guard-band
+    summary: Guard band
+    dependsOn: [reset-thermostat]
+    steps:
+      - stepId: run-setpoint-19
+        workflowId: setpoint-19
+      - stepId: run-setpoint-20
+        workflowId: setpoint-20
+      - stepId: run-setpoint-21
+        workflowId: setpoint-21
+      - stepId: run-setpoint-22
+        workflowId: setpoint-22
+      - stepId: run-setpoint-23
+        workflowId: setpoint-23
+  - workflowId: reset-thermostat
+    summary: Thermostat is online and reset
+    steps:
+      - stepId: read-status
+        operationId: getStatus
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/online == true
+      - stepId: reset
+        operationId: resetThermostat
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21
+  - workflowId: setpoint-19
+    steps:
+      - stepId: set-19
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 19 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 19
+      - stepId: read-19
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16.5
+          - condition: $response.body#/celsius >= 18
+          - condition: $response.body#/celsius <= 21.5
+  - workflowId: setpoint-20
+    steps:
+      - stepId: set-20
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 20 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 20
+      - stepId: read-20
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 17.5
+          - condition: $response.body#/celsius >= 19
+          - condition: $response.body#/celsius <= 22.5
+  - workflowId: setpoint-21
+    steps:
+      - stepId: set-21
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 21 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21
+      - stepId: read-21
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 18.5
+          - condition: $response.body#/celsius >= 20
+          - condition: $response.body#/celsius <= 23.5
+  - workflowId: setpoint-22
+    steps:
+      - stepId: set-22
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 22 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 22
+      - stepId: read-22
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 19.5
+          - condition: $response.body#/celsius >= 21
+          - condition: $response.body#/celsius <= 24.5
+  - workflowId: setpoint-23
+    steps:
+      - stepId: set-23
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 23 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 23
+      - stepId: read-23
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 20.5
+          - condition: $response.body#/celsius >= 22
+          - condition: $response.body#/celsius <= 25.5

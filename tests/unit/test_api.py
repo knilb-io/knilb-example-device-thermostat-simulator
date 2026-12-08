@@ -2,9 +2,15 @@ from __future__ import annotations
 
 from fastapi.testclient import TestClient
 
+from thermostat_simulator.airflow import FanSettings, airflow
 from thermostat_simulator.api import contract_text
 from thermostat_simulator.readings import RUNS, reading
 from thermostat_simulator.thermostat import FIRMWARE_VERSION
+
+FAN = {"mode": "supply", "rpm": 900, "damper": 90}
+"""The fan as a reset leaves it."""
+
+EXHAUST = {"mode": "exhaust", "rpm": 1200, "damper": 45}
 
 
 def state(client: TestClient) -> dict[str, object]:
@@ -18,16 +24,17 @@ def test_status_only_reads(client: TestClient) -> None:
     response = client.get("/status")
     assert response.status_code == 200
     assert response.json() == {"online": True, "firmware_version": FIRMWARE_VERSION}
-    assert state(client) == {"run": 1, "setpoint": 25.0, "count": 1}
+    assert state(client) == {"run": 1, "setpoint": 25.0, "count": 1, "fan": FAN}
 
 
 def test_reset_starts_afresh(client: TestClient) -> None:
+    client.post("/fan", json=EXHAUST)
     client.post("/setpoint", json={"celsius": 25})
     client.get("/temperature")
     response = client.post("/reset")
     assert response.status_code == 200
     assert response.json() == {"celsius": 21.0}
-    assert state(client) == {"run": 1, "setpoint": 21.0, "count": 0}
+    assert state(client) == {"run": 1, "setpoint": 21.0, "count": 0, "fan": FAN}
 
 
 def test_temperature_gives_the_reading(client: TestClient) -> None:
@@ -53,7 +60,58 @@ def test_a_bad_setpoint_is_refused(client: TestClient) -> None:
     assert state(client)["setpoint"] == 21.0
 
 
+def test_airflow(client: TestClient) -> None:
+    for vent, cfm in ((1, 120), (2, 90), (3, 60)):
+        response = client.get("/airflow", params={"vent": vent})
+        assert response.status_code == 200
+        assert response.json() == {"cfm": cfm}
+
+
+def test_a_bad_vent_is_refused(client: TestClient) -> None:
+    for query in ("", "?vent=0", "?vent=4", "?vent=1.5", "?vent=left", "?vent="):
+        response = client.get(f"/airflow{query}")
+        assert response.status_code == 422, query
+        assert response.json() == {
+            "detail": "The vent must be a whole number from 1 to 3, "
+            "as in /airflow?vent=1."
+        }
+
+
+def test_fan(client: TestClient) -> None:
+    response = client.post("/fan", json=EXHAUST)
+    assert response.status_code == 200
+    assert response.json() == EXHAUST
+    assert state(client)["fan"] == EXHAUST
+    expected = airflow(1, 2, FanSettings("exhaust", 1200, 45))
+    assert client.get("/airflow?vent=2").json() == {"cfm": expected}
+
+
+def test_a_bad_fan_is_refused(client: TestClient) -> None:
+    for change in (
+        {"mode": "turbo"},
+        {"rpm": 299},
+        {"rpm": 1501},
+        {"rpm": 900.5},
+        {"rpm": "900"},
+        {"damper": 9},
+        {"damper": 91},
+        {"vent": 1},
+    ):
+        response = client.post("/fan", json={**FAN, **change})
+        assert response.status_code == 422, change
+        assert response.json() == {
+            "detail": "The fan must be a JSON object with mode (supply, recirculate or "
+            "exhaust), rpm, a whole number from 300 to 1500, and damper, a whole "
+            "number from 10 to 90."
+        }
+    for missing in FAN:
+        body = {key: value for key, value in FAN.items() if key != missing}
+        assert client.post("/fan", json=body).status_code == 422, missing
+    assert state(client)["fan"] == FAN
+
+
 def test_set_run(client: TestClient) -> None:
+    client.post("/fan", json=EXHAUST)
     client.post("/setpoint", json={"celsius": 25})
     response = client.put("/simulator", json={"run": 7})
     assert response.status_code == 200
@@ -61,6 +119,7 @@ def test_set_run(client: TestClient) -> None:
         "run": 7,
         "setpoint": 21.0,
         "count": 0,
+        "fan": FAN,
     }
     assert client.get("/temperature").json() == {"celsius": reading(7, 21.0)}
 
@@ -132,7 +191,9 @@ def test_the_page_opens_a_plan_tab(client: TestClient) -> None:
     assert missing.status_code == 404
     assert missing.json() == {
         "detail": "No plan other. The plans are: "
-        "temperature-check, temperature-soak, setpoint-hold, setpoint-sweep."
+        "temperature-check, temperature-soak, setpoint-hold, setpoint-sweep, "
+        "fine-sweep, sweep-with-room-checks, setpoint-step, guard-band, "
+        "airflow-check, fan-grid."
     }
 
 

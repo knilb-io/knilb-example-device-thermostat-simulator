@@ -1,0 +1,225 @@
+# The sweep with room checks: is the room the same after a sweep as before it?
+#
+# The setup checks the thermostat is online, resets it with POST /reset, back to
+# 21 °C, and reads the room. The first sequence clause resets it and reads again, nine
+# clauses sweep the setpoint from 17 to 25 °C, and the last clause resets it and reads
+# once more. The reads at 21 °C before and after the sweep are the same.
+#
+# sourceDescriptions[0].url points at the Thermostat Simulator API in this
+# repository. Before importing the file into Knilb, replace it with the address
+# of your own copy of that specification in Knilb (see the README).
+arazzo: 1.0.1
+info:
+  title: Thermostat sweep with room checks
+  summary: Check the room at 21 °C before and after a setpoint sweep
+  version: 1.0.0
+sourceDescriptions:
+  - name: thermostat
+    url: ../openapi/thermostat-simulator.openapi.yaml
+    type: openapi
+workflows:
+  - workflowId: checked-sweep
+    summary: Sweep with room checks
+    dependsOn: [reset-thermostat]
+    steps:
+      - stepId: run-room-before
+        workflowId: room-before
+      - stepId: run-setpoint-17
+        workflowId: setpoint-17
+      - stepId: run-setpoint-18
+        workflowId: setpoint-18
+      - stepId: run-setpoint-19
+        workflowId: setpoint-19
+      - stepId: run-setpoint-20
+        workflowId: setpoint-20
+      - stepId: run-setpoint-21
+        workflowId: setpoint-21
+      - stepId: run-setpoint-22
+        workflowId: setpoint-22
+      - stepId: run-setpoint-23
+        workflowId: setpoint-23
+      - stepId: run-setpoint-24
+        workflowId: setpoint-24
+      - stepId: run-setpoint-25
+        workflowId: setpoint-25
+      - stepId: run-room-after
+        workflowId: room-after
+  - workflowId: reset-thermostat
+    summary: Thermostat is online and reads the room
+    steps:
+      - stepId: read-status
+        operationId: getStatus
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/online == true
+      - stepId: reset
+        operationId: resetThermostat
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21
+      - stepId: read-first
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 18.5 && $response.body#/celsius <= 23.5
+  - workflowId: room-before
+    summary: Room check before the sweep
+    steps:
+      - stepId: reset-before
+        operationId: resetThermostat
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21
+      - stepId: read-before
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 18.5 && $response.body#/celsius <= 23.5
+  - workflowId: setpoint-17
+    summary: Setpoint 17 °C
+    steps:
+      - stepId: set-17
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 17 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 17
+      - stepId: read-17
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 14.5 && $response.body#/celsius <= 19.5
+  - workflowId: setpoint-18
+    summary: Setpoint 18 °C
+    steps:
+      - stepId: set-18
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 18 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 18
+      - stepId: read-18
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 15.5 && $response.body#/celsius <= 20.5
+  - workflowId: setpoint-19
+    summary: Setpoint 19 °C
+    steps:
+      - stepId: set-19
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 19 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 19
+      - stepId: read-19
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16.5 && $response.body#/celsius <= 21.5
+  - workflowId: setpoint-20
+    summary: Setpoint 20 °C
+    steps:
+      - stepId: set-20
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 20 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 20
+      - stepId: read-20
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 17.5 && $response.body#/celsius <= 22.5
+  - workflowId: setpoint-21
+    summary: Setpoint 21 °C
+    steps:
+      - stepId: set-21
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 21 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21
+      - stepId: read-21
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 18.5 && $response.body#/celsius <= 23.5
+  - workflowId: setpoint-22
+    summary: Setpoint 22 °C
+    steps:
+      - stepId: set-22
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 22 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 22
+      - stepId: read-22
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 19.5 && $response.body#/celsius <= 24.5
+  - workflowId: setpoint-23
+    summary: Setpoint 23 °C
+    steps:
+      - stepId: set-23
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 23 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 23
+      - stepId: read-23
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 20.5 && $response.body#/celsius <= 25.5
+  - workflowId: setpoint-24
+    summary: Setpoint 24 °C
+    steps:
+      - stepId: set-24
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 24 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 24
+      - stepId: read-24
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 21.5 && $response.body#/celsius <= 26.5
+  - workflowId: setpoint-25
+    summary: Setpoint 25 °C
+    steps:
+      - stepId: set-25
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 25 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 25
+      - stepId: read-25
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 22.5 && $response.body#/celsius <= 27.5
+  - workflowId: room-after
+    summary: Room check after the sweep
+    steps:
+      - stepId: reset-after
+        operationId: resetThermostat
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21
+      - stepId: read-after
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 18.5 && $response.body#/celsius <= 23.5

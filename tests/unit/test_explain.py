@@ -1,86 +1,11 @@
 from __future__ import annotations
 
-import pytest
+import json
 
-from thermostat_simulator.api import RUN_ERROR
-from thermostat_simulator.page import explain
-from thermostat_simulator.page.arazzo import Clause, Plan, Step, plans
+from thermostat_simulator.api import FAN_ERROR, RUN_ERROR, VENT_ERROR
+from thermostat_simulator.page import explain, images, walk
+from thermostat_simulator.page.arazzo import plan_named, plans
 from thermostat_simulator.readings import RUNS, reading
-from thermostat_simulator.thermostat import Thermostat
-
-
-def test_the_rows_fold_repeated_clauses() -> None:
-    assert [
-        (r.label, r.request, r.check) for p in plans() for r in explain.rows(p)
-    ] == [
-        ("Setup", "GET /status", "online is true"),
-        ("", "POST /reset", "celsius is 21"),
-        ("Steps", "GET /temperature", "celsius 20 to 24"),
-        ("Setup", "GET /status", "online is true"),
-        ("", "POST /reset", "celsius is 21"),
-        ("Sequence ×6", "GET /temperature", "celsius 20 to 24"),
-        ("Setup", "GET /status", "online is true"),
-        ("", "POST /reset", "celsius is 21"),
-        ("Sequence ×5", 'POST /setpoint {"celsius": 23}', "celsius is the value sent"),
-        ("", "GET /temperature", "celsius within 2.5 of the value sent"),
-        ("Setup", "GET /status", "online is true"),
-        ("", "POST /reset", "celsius is 21"),
-        (
-            "Sequence ×9",
-            'POST /setpoint {"celsius": 17…25}',
-            "celsius is the value sent",
-        ),
-        ("", "GET /temperature", "celsius within 2.5 of the value sent"),
-    ]
-
-
-def step(conditions: tuple[str, ...], payload: dict[str, float] | None = None) -> Step:
-    return Step("s", "getTemperature", "GET", "/temperature", payload, conditions)
-
-
-def test_checks_in_other_shapes() -> None:
-    def check(*steps: Step, sent: list[dict[str, float]] | None = None) -> str:
-        return explain._check(steps, sent or [{} for _ in steps])
-
-    assert check(step(("$statusCode == 200",))) == "status 200"
-    assert check(step(("$statusCode == 201",))) == "status is 201"
-    assert (
-        check(
-            step(("$response.body#/c == 1",)),
-            step(("$response.body#/c == 3",)),
-        )
-        == "c is 1…3"
-    )
-    assert check(step(("$response.body#/c > 1",))) == "c > a value"
-    band = ("$response.body#/c >= 1 && $response.body#/c <= 5",)
-    assert check(step(band), sent=[{"c": 2}]) == "c 1 to 5"
-
-
-def test_unknown_operations_are_refused() -> None:
-    odd = Step("s", "reboot", "POST", "/reboot", None, ())
-    with pytest.raises(ValueError, match="no operation reboot"):
-        explain._answer(Thermostat(), odd)
-
-
-def test_a_file_without_a_temperature_read() -> None:
-    plan = Plan("x.arazzo.yaml", "X", "X", (Clause("Steps", "X", ()),))
-    with pytest.raises(ValueError, match="reads no temperature"):
-        explain._limits(plan)
-
-
-def test_walk_starts_with_the_run_script() -> None:
-    first, second = explain.walk(5)[:2]
-    assert (first.caller, first.request) == (
-        "Run script",
-        'PUT /simulator {"run": 5}',
-    )
-    assert (second.caller, second.plan, second.step_id) == (
-        "Test runner",
-        "knilb-plan-temperature-check.arazzo.yaml",
-        "read-status",
-    )
-    with pytest.raises(ValueError):
-        explain.walk(RUNS + 1)
 
 
 def test_the_page() -> None:
@@ -94,26 +19,29 @@ def test_the_page() -> None:
     assert '<a class="button" href="/?preview=4#runs">Run 4 &rarr;</a>' in current
     assert "How a run works" not in current
     assert "OF 25" not in current
+    assert "airflow = vent × mode × speed × damper × filter(run)</code>" in current
+    assert "It comes with 10 test\nplans" in current
+    assert "the airflow falls about 9% over the 25 runs" in current
     assert "<code>PUT /simulator</code>" in current
     assert "worked through" not in current and "Try another run" in current
     assert '<a href="/" aria-current="page">How it works</a>' in current
     assert '<a href="/openapi.yaml">thermostat-simulator.openapi.yaml</a>' in current
     assert "Knilb" not in current
-    sweep = explain.plan_named("setpoint-sweep")
+    sweep = plan_named("setpoint-sweep")
     first = explain.page(1, 3, sweep)
     assert '<span class="button" aria-disabled="true">&larr; Run 1</span>' in first
     assert "A preview" not in first and "Back to run" not in first
     preview = explain.page(18, 2)
     assert "Try it: set run 2," in preview and "-d '{\"run\": 2}'" in preview
     assert "{&quot;run&quot;: 18}" not in preview
-    assert "readings the plans take in run 18:" in preview
+    assert "Four of the temperatures the plans read in run 18:" in preview
     assert "<h3>What the simulator keeps</h3>" in preview
     assert "the length of the series the charts below draw" in preview
     assert 'href="/?preview=1&amp;plan=setpoint-sweep" aria-current="page"' in first
     assert 'href="/arazzo/knilb-plan-setpoint-sweep.arazzo.yaml"' in first
     last = explain.page(RUNS, 3)
     assert f'aria-disabled="true">Run {RUNS} &rarr;</span>' in last
-    assert "Knilb" not in explain.svg(1)
+    assert "Knilb" not in images.svg(1)
 
 
 def test_the_thermostat_steps_the_setpoint() -> None:
@@ -134,12 +62,6 @@ def test_the_thermostat_steps_the_setpoint() -> None:
     assert "Set 36 °C" not in highest and "Set 34 °C" in highest
 
 
-def test_each_chart_names_its_blue_run() -> None:
-    charts = explain.charts_svg(7)
-    assert charts.count(f'fill="{explain.BLUE}" text-anchor="start">run 7</text>') == 3
-    assert "run 7: " in charts
-
-
 def test_the_page_escapes_its_address() -> None:
     page = explain.page(1, 1, None, "http://x<script>")
     assert "<script>" not in page and "http://x&lt;script&gt;" in page
@@ -151,6 +73,8 @@ def test_the_api_is_the_contract_then_the_controls() -> None:
         ("get", "/status"),
         ("get", "/temperature"),
         ("post", "/setpoint"),
+        ("get", "/airflow"),
+        ("post", "/fan"),
         ("get", "/simulator"),
         ("put", "/simulator"),
     ):
@@ -164,62 +88,72 @@ def test_the_api_is_the_contract_then_the_controls() -> None:
     assert '<code class="opid">setSetpoint</code>' in api
     assert "The setpoint is missing or out of range" in api
     assert "&quot;run&quot;: 7" in api
+    assert "<code><b>vent</b></code> (integer): The vent to read, 1 to 3." in api
+    for error in (VENT_ERROR, FAN_ERROR):
+        assert error in api
     refusal = explain._control_operations(7)[1].responses[1][2]
     assert refusal == {"detail": RUN_ERROR}
 
 
 def test_the_worked_readings_are_what_the_plans_read() -> None:
+    def read(run: int, name: str, place: int) -> float:
+        return walk.readings(run, plan_named(name).file)[place]
+
+    def outputs(table: str) -> list[str]:
+        return [c.split("</b>")[0] for c in table.split('<td class="out"><b>')[1:]]
+
     for run in (1, 2, RUNS):
-        read = {p.case: explain.readings(run, p.file) for p in plans()}
-        expected = [
-            read["Temperature check"][0],
-            read["Temperature soak"][5],
-            read["Setpoint hold"][4],
-            read["Setpoint sweep"][0],
-        ]
         table = explain._worked_table(run)
-        cells = [c.split("</b>")[0] for c in table.split('<td class="out"><b>')[1:]]
-        assert cells == [f"{v:.1f}" for v in expected]
+        assert outputs(table) == [
+            f"{value:.1f}"
+            for value in (
+                read(run, "temperature-check", 0),
+                read(run, "temperature-soak", 5),
+                read(run, "setpoint-hold", 4),
+                read(run, "setpoint-sweep", 0),
+            )
+        ]
         assert '<th colspan="3">Calculated from the inputs</th>' in table
-        assert (
-            f"These are only 4 of the 21 readings the plans take in run {run}: one\n"
-            "example from each plan."
-        ) in explain.page(run, run)
+        assert outputs(explain._airflow_table(run)) == [
+            str(value)
+            for value in (
+                read(run, "airflow-check", 0),
+                read(run, "airflow-check", 2),
+                read(run, "airflow-check", 5),
+                read(run, "fan-grid", 0),
+            )
+        ]
     assert explain._signed(-0.0001) == "+0.00"
 
 
-def test_the_charts() -> None:
-    image = explain.charts_svg(3)
-    faint = image.count(f'stroke="{explain.FAINT}"')
-    assert faint == 3 * (RUNS - 1)  # every other run, in the three per-run charts
+def test_the_navigation_lists_every_plan_in_its_group() -> None:
+    page = explain.page(2, 2, plan_named("fan-grid"))
+    navigation = page.split('<nav class="tabs"')[1].split("</nav>")[0]
+    places = [navigation.index(f">{p.label}</a>") for p in plans()]
+    assert places == sorted(places)
+    assert navigation.index("Setpoint plans") < navigation.index(">Setpoint hold<")
+    assert navigation.index(">Guard band<") < navigation.index("Airflow plans")
+    assert '<a href="/?plan=fan-grid" aria-current="page">Fan grid</a>' in navigation
+    assert navigation.count("aria-current") == 1
+
+
+def test_how_it_works_draws_every_case() -> None:
+    page = explain.page(4, 4)
     for plan in plans():
-        assert f"{plan.case}:" in image
-    with pytest.raises(ValueError):
-        explain.charts_svg(0)
+        for case in plan.cases:
+            assert f'aria-label="{case.name}: ' in page
 
 
-def test_plan_named() -> None:
-    assert (
-        explain.plan_named("temperature-soak").file
-        == "knilb-plan-temperature-soak.arazzo.yaml"
-    )
-    with pytest.raises(KeyError):
-        explain.plan_named("other")
+def test_a_plan_page_lists_every_call() -> None:
+    for plan in plans():
+        page = explain.page(3, 3, plan)
+        calls = [c for c in walk.walk(3) if c.plan == plan.file]
+        assert page.count('<td class="pass">pass</td>') == len(calls)
+        assert "Knilb" not in page and ">fail<" not in page
+    several = explain.page(3, 3, plan_named("airflow-check"))
+    assert "<h4>Airflow in each mode</h4>" in several
 
 
-@pytest.mark.parametrize(
-    "name", ["temperature-check", "temperature-soak", "setpoint-hold", "setpoint-sweep"]
-)
-def test_every_plan_draws(name: str) -> None:
-    image = explain.plan_svg(7, explain.plan_named(name))
-    assert image.startswith("<svg") and "Knilb" not in image
-    assert "fail" not in image
-
-
-def test_a_failing_step_is_drawn_as_failing() -> None:
-    calls = explain.walk(1)[1:3]
-    failed = [
-        explain.Call(**{**c.__dict__, "passed": i == 0}) for i, c in enumerate(calls)
-    ]
-    assert explain._result_text(failed) == ("1 of 2 fail", explain.RED)
-    assert explain._result_text(calls[:1]) == ("pass", explain.TEAL)
+def test_the_controls_show_the_state_the_simulator_answers() -> None:
+    state = explain._control_operations(1)[0].responses[0][2]
+    assert json.loads(walk.walk(1)[0].response) == state

@@ -1,8 +1,8 @@
-"""The four Arazzo files, read the way a test runner reads them.
+"""The Arazzo files, read the way a test runner reads them.
 
 The files ship inside the package, so the page at ``/`` draws what they say rather
-than a copy of it, and the service hands them out at ``/arazzo/<file>``. Each file
-holds one case: the workflow no other workflow names. Its ``dependsOn`` workflows
+than a copy of it, and the service hands them out at ``/arazzo/<file>``. A file's
+cases are the workflows no other workflow names. A case's ``dependsOn`` workflows
 run first as setup clauses, then its own operation steps, then each workflow it
 names in a step, as a sequence clause. The conditions are the small part of the
 Arazzo runtime expression syntax the files use: ``$statusCode`` or a
@@ -16,22 +16,32 @@ import json
 import operator
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from importlib.resources import files
 from typing import Any
+from urllib.parse import urlencode
 
 import yaml
 
-FILES = (
-    "knilb-plan-temperature-check.arazzo.yaml",
-    "knilb-plan-temperature-soak.arazzo.yaml",
-    "knilb-plan-setpoint-hold.arazzo.yaml",
-    "knilb-plan-setpoint-sweep.arazzo.yaml",
-)
-"""The files, in the order the page shows them."""
-
 PREFIX, SUFFIX = "knilb-plan-", ".arazzo.yaml"
 """What a file name has around the plan's own name."""
+
+GROUPS = {
+    "Temperature": ("temperature-check", "temperature-soak"),
+    "Setpoint": (
+        "setpoint-hold",
+        "setpoint-sweep",
+        "fine-sweep",
+        "sweep-with-room-checks",
+        "setpoint-step",
+        "guard-band",
+    ),
+    "Airflow": ("airflow-check", "fan-grid"),
+}
+"""The plans by what they change or read, in the order the page shows them."""
+
+FILES = tuple(f"{PREFIX}{name}{SUFFIX}" for names in GROUPS.values() for name in names)
+"""The files, in the same order."""
 
 COMPARISONS: dict[str, Callable[[Any, Any], bool]] = {
     "==": operator.eq,
@@ -147,17 +157,22 @@ class Step:
     path: str
     payload: dict[str, Any] | None
     conditions: tuple[str, ...]
+    query: dict[str, Any] = field(default_factory=dict)
 
     @property
     def request(self) -> str:
         """The request as one line, such as ``POST /setpoint {"celsius": 17}``."""
+        query = f"?{urlencode(self.query)}" if self.query else ""
         body = "" if self.payload is None else f" {json.dumps(self.payload)}"
-        return f"{self.method} {self.path}{body}"
+        return f"{self.method} {self.path}{query}{body}"
 
 
 @dataclass(frozen=True)
 class Clause:
-    """One clause of the case: ``Setup``, ``Steps`` (the case's own) or ``Sequence``."""
+    """One clause of a case: ``Setup``, ``Steps`` (the case's own) or ``Sequence``.
+
+    ``summary`` is empty for a workflow that has none.
+    """
 
     kind: str
     summary: str
@@ -165,13 +180,26 @@ class Clause:
 
 
 @dataclass(frozen=True)
+class Case:
+    """One case: its name and its clauses in order."""
+
+    name: str
+    clauses: tuple[Clause, ...]
+
+
+@dataclass(frozen=True)
 class Plan:
-    """One Arazzo file: its title, its one case and the case's clauses in order."""
+    """One Arazzo file: its title and its cases in order."""
 
     file: str
     title: str
-    case: str
-    clauses: tuple[Clause, ...]
+    cases: tuple[Case, ...]
+
+    @property
+    def label(self) -> str:
+        """The title without its "Thermostat": ``Setpoint sweep``."""
+        short = self.title.removeprefix("Thermostat ")
+        return short[0].upper() + short[1:]
 
     @property
     def name(self) -> str:
@@ -189,30 +217,28 @@ def _step(raw: dict[str, Any]) -> Step:
         path,
         payload,
         tuple(c["condition"] for c in raw.get("successCriteria", [])),
+        {p["name"]: p["value"] for p in raw.get("parameters", [])},
     )
 
 
 def _clause(kind: str, workflow: dict[str, Any]) -> Clause:
     steps = tuple(_step(s) for s in workflow["steps"] if "operationId" in s)
-    return Clause(kind, workflow["summary"], steps)
+    return Clause(kind, workflow.get("summary", ""), steps)
 
 
 def parse(name: str, document: dict[str, Any]) -> Plan:
-    """Read one Arazzo document into its plan.
-
-    Raises:
-        ValueError: the document does not hold exactly one case.
-    """
+    """Read one Arazzo document into its plan."""
     workflows = document["workflows"]
     by_id = {w["workflowId"]: w for w in workflows}
     named: set[str] = set()
     for workflow in workflows:
         named.update(workflow.get("dependsOn", []))
         named.update(s["workflowId"] for s in workflow["steps"] if "workflowId" in s)
-    cases = [w for w in workflows if w["workflowId"] not in named]
-    if len(cases) != 1:
-        raise ValueError(f"{name} holds {len(cases)} cases, not one")
-    (case,) = cases
+    cases = [_case(w, by_id) for w in workflows if w["workflowId"] not in named]
+    return Plan(name, document["info"]["title"], tuple(cases))
+
+
+def _case(case: dict[str, Any], by_id: dict[str, dict[str, Any]]) -> Case:
     clauses = [_clause("Setup", by_id[n]) for n in case.get("dependsOn", [])]
     own = _clause("Steps", case)
     if own.steps:
@@ -222,10 +248,22 @@ def parse(name: str, document: dict[str, Any]) -> Plan:
         for s in case["steps"]
         if "workflowId" in s
     ]
-    return Plan(name, document["info"]["title"], case["summary"], tuple(clauses))
+    return Case(case["summary"], tuple(clauses))
 
 
 @functools.cache
 def plans() -> tuple[Plan, ...]:
-    """The four packaged files, read once."""
+    """The packaged files, read once."""
     return tuple(parse(name, yaml.safe_load(text(name))) for name in FILES)
+
+
+def plan_named(name: str) -> Plan:
+    """The plan whose file is ``knilb-plan-<name>.arazzo.yaml``.
+
+    Raises:
+        KeyError: no plan has that name.
+    """
+    for plan in plans():
+        if plan.name == name:
+            return plan
+    raise KeyError(name)

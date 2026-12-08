@@ -1,0 +1,887 @@
+# The fine sweep: 50 setpoints, 0.2 °C apart.
+#
+# The setup checks the thermostat is online and resets it with POST /reset, back
+# to 21 °C. Each of the 50 sequence clauses then sends its own setpoint, 16.2 to
+# 26 °C, and reads the temperature. Every read is checked against the same range, 16
+# to 28 °C.
+#
+# sourceDescriptions[0].url points at the Thermostat Simulator API in this
+# repository. Before importing the file into Knilb, replace it with the address
+# of your own copy of that specification in Knilb (see the README).
+arazzo: 1.0.1
+info:
+  title: Thermostat fine sweep
+  summary: Send 50 setpoints from 16.2 to 26 °C and check one working range
+  version: 1.0.0
+sourceDescriptions:
+  - name: thermostat
+    url: ../openapi/thermostat-simulator.openapi.yaml
+    type: openapi
+workflows:
+  - workflowId: fine-sweep
+    summary: Fine sweep
+    dependsOn: [reset-thermostat]
+    steps:
+      - stepId: run-setpoint-16-2
+        workflowId: setpoint-16-2
+      - stepId: run-setpoint-16-4
+        workflowId: setpoint-16-4
+      - stepId: run-setpoint-16-6
+        workflowId: setpoint-16-6
+      - stepId: run-setpoint-16-8
+        workflowId: setpoint-16-8
+      - stepId: run-setpoint-17
+        workflowId: setpoint-17
+      - stepId: run-setpoint-17-2
+        workflowId: setpoint-17-2
+      - stepId: run-setpoint-17-4
+        workflowId: setpoint-17-4
+      - stepId: run-setpoint-17-6
+        workflowId: setpoint-17-6
+      - stepId: run-setpoint-17-8
+        workflowId: setpoint-17-8
+      - stepId: run-setpoint-18
+        workflowId: setpoint-18
+      - stepId: run-setpoint-18-2
+        workflowId: setpoint-18-2
+      - stepId: run-setpoint-18-4
+        workflowId: setpoint-18-4
+      - stepId: run-setpoint-18-6
+        workflowId: setpoint-18-6
+      - stepId: run-setpoint-18-8
+        workflowId: setpoint-18-8
+      - stepId: run-setpoint-19
+        workflowId: setpoint-19
+      - stepId: run-setpoint-19-2
+        workflowId: setpoint-19-2
+      - stepId: run-setpoint-19-4
+        workflowId: setpoint-19-4
+      - stepId: run-setpoint-19-6
+        workflowId: setpoint-19-6
+      - stepId: run-setpoint-19-8
+        workflowId: setpoint-19-8
+      - stepId: run-setpoint-20
+        workflowId: setpoint-20
+      - stepId: run-setpoint-20-2
+        workflowId: setpoint-20-2
+      - stepId: run-setpoint-20-4
+        workflowId: setpoint-20-4
+      - stepId: run-setpoint-20-6
+        workflowId: setpoint-20-6
+      - stepId: run-setpoint-20-8
+        workflowId: setpoint-20-8
+      - stepId: run-setpoint-21
+        workflowId: setpoint-21
+      - stepId: run-setpoint-21-2
+        workflowId: setpoint-21-2
+      - stepId: run-setpoint-21-4
+        workflowId: setpoint-21-4
+      - stepId: run-setpoint-21-6
+        workflowId: setpoint-21-6
+      - stepId: run-setpoint-21-8
+        workflowId: setpoint-21-8
+      - stepId: run-setpoint-22
+        workflowId: setpoint-22
+      - stepId: run-setpoint-22-2
+        workflowId: setpoint-22-2
+      - stepId: run-setpoint-22-4
+        workflowId: setpoint-22-4
+      - stepId: run-setpoint-22-6
+        workflowId: setpoint-22-6
+      - stepId: run-setpoint-22-8
+        workflowId: setpoint-22-8
+      - stepId: run-setpoint-23
+        workflowId: setpoint-23
+      - stepId: run-setpoint-23-2
+        workflowId: setpoint-23-2
+      - stepId: run-setpoint-23-4
+        workflowId: setpoint-23-4
+      - stepId: run-setpoint-23-6
+        workflowId: setpoint-23-6
+      - stepId: run-setpoint-23-8
+        workflowId: setpoint-23-8
+      - stepId: run-setpoint-24
+        workflowId: setpoint-24
+      - stepId: run-setpoint-24-2
+        workflowId: setpoint-24-2
+      - stepId: run-setpoint-24-4
+        workflowId: setpoint-24-4
+      - stepId: run-setpoint-24-6
+        workflowId: setpoint-24-6
+      - stepId: run-setpoint-24-8
+        workflowId: setpoint-24-8
+      - stepId: run-setpoint-25
+        workflowId: setpoint-25
+      - stepId: run-setpoint-25-2
+        workflowId: setpoint-25-2
+      - stepId: run-setpoint-25-4
+        workflowId: setpoint-25-4
+      - stepId: run-setpoint-25-6
+        workflowId: setpoint-25-6
+      - stepId: run-setpoint-25-8
+        workflowId: setpoint-25-8
+      - stepId: run-setpoint-26
+        workflowId: setpoint-26
+  - workflowId: reset-thermostat
+    summary: Thermostat is online and reset
+    steps:
+      - stepId: read-status
+        operationId: getStatus
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/online == true
+      - stepId: reset
+        operationId: resetThermostat
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21
+  - workflowId: setpoint-16-2
+    summary: Setpoint 16.2 °C
+    steps:
+      - stepId: set-16-2
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 16.2 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 16.2
+      - stepId: read-16-2
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-16-4
+    summary: Setpoint 16.4 °C
+    steps:
+      - stepId: set-16-4
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 16.4 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 16.4
+      - stepId: read-16-4
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-16-6
+    summary: Setpoint 16.6 °C
+    steps:
+      - stepId: set-16-6
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 16.6 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 16.6
+      - stepId: read-16-6
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-16-8
+    summary: Setpoint 16.8 °C
+    steps:
+      - stepId: set-16-8
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 16.8 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 16.8
+      - stepId: read-16-8
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-17
+    summary: Setpoint 17 °C
+    steps:
+      - stepId: set-17
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 17 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 17
+      - stepId: read-17
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-17-2
+    summary: Setpoint 17.2 °C
+    steps:
+      - stepId: set-17-2
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 17.2 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 17.2
+      - stepId: read-17-2
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-17-4
+    summary: Setpoint 17.4 °C
+    steps:
+      - stepId: set-17-4
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 17.4 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 17.4
+      - stepId: read-17-4
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-17-6
+    summary: Setpoint 17.6 °C
+    steps:
+      - stepId: set-17-6
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 17.6 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 17.6
+      - stepId: read-17-6
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-17-8
+    summary: Setpoint 17.8 °C
+    steps:
+      - stepId: set-17-8
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 17.8 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 17.8
+      - stepId: read-17-8
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-18
+    summary: Setpoint 18 °C
+    steps:
+      - stepId: set-18
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 18 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 18
+      - stepId: read-18
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-18-2
+    summary: Setpoint 18.2 °C
+    steps:
+      - stepId: set-18-2
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 18.2 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 18.2
+      - stepId: read-18-2
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-18-4
+    summary: Setpoint 18.4 °C
+    steps:
+      - stepId: set-18-4
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 18.4 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 18.4
+      - stepId: read-18-4
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-18-6
+    summary: Setpoint 18.6 °C
+    steps:
+      - stepId: set-18-6
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 18.6 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 18.6
+      - stepId: read-18-6
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-18-8
+    summary: Setpoint 18.8 °C
+    steps:
+      - stepId: set-18-8
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 18.8 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 18.8
+      - stepId: read-18-8
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-19
+    summary: Setpoint 19 °C
+    steps:
+      - stepId: set-19
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 19 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 19
+      - stepId: read-19
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-19-2
+    summary: Setpoint 19.2 °C
+    steps:
+      - stepId: set-19-2
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 19.2 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 19.2
+      - stepId: read-19-2
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-19-4
+    summary: Setpoint 19.4 °C
+    steps:
+      - stepId: set-19-4
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 19.4 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 19.4
+      - stepId: read-19-4
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-19-6
+    summary: Setpoint 19.6 °C
+    steps:
+      - stepId: set-19-6
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 19.6 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 19.6
+      - stepId: read-19-6
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-19-8
+    summary: Setpoint 19.8 °C
+    steps:
+      - stepId: set-19-8
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 19.8 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 19.8
+      - stepId: read-19-8
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-20
+    summary: Setpoint 20 °C
+    steps:
+      - stepId: set-20
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 20 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 20
+      - stepId: read-20
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-20-2
+    summary: Setpoint 20.2 °C
+    steps:
+      - stepId: set-20-2
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 20.2 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 20.2
+      - stepId: read-20-2
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-20-4
+    summary: Setpoint 20.4 °C
+    steps:
+      - stepId: set-20-4
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 20.4 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 20.4
+      - stepId: read-20-4
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-20-6
+    summary: Setpoint 20.6 °C
+    steps:
+      - stepId: set-20-6
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 20.6 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 20.6
+      - stepId: read-20-6
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-20-8
+    summary: Setpoint 20.8 °C
+    steps:
+      - stepId: set-20-8
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 20.8 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 20.8
+      - stepId: read-20-8
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-21
+    summary: Setpoint 21 °C
+    steps:
+      - stepId: set-21
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 21 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21
+      - stepId: read-21
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-21-2
+    summary: Setpoint 21.2 °C
+    steps:
+      - stepId: set-21-2
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 21.2 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21.2
+      - stepId: read-21-2
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-21-4
+    summary: Setpoint 21.4 °C
+    steps:
+      - stepId: set-21-4
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 21.4 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21.4
+      - stepId: read-21-4
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-21-6
+    summary: Setpoint 21.6 °C
+    steps:
+      - stepId: set-21-6
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 21.6 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21.6
+      - stepId: read-21-6
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-21-8
+    summary: Setpoint 21.8 °C
+    steps:
+      - stepId: set-21-8
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 21.8 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 21.8
+      - stepId: read-21-8
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-22
+    summary: Setpoint 22 °C
+    steps:
+      - stepId: set-22
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 22 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 22
+      - stepId: read-22
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-22-2
+    summary: Setpoint 22.2 °C
+    steps:
+      - stepId: set-22-2
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 22.2 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 22.2
+      - stepId: read-22-2
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-22-4
+    summary: Setpoint 22.4 °C
+    steps:
+      - stepId: set-22-4
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 22.4 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 22.4
+      - stepId: read-22-4
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-22-6
+    summary: Setpoint 22.6 °C
+    steps:
+      - stepId: set-22-6
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 22.6 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 22.6
+      - stepId: read-22-6
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-22-8
+    summary: Setpoint 22.8 °C
+    steps:
+      - stepId: set-22-8
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 22.8 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 22.8
+      - stepId: read-22-8
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-23
+    summary: Setpoint 23 °C
+    steps:
+      - stepId: set-23
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 23 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 23
+      - stepId: read-23
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-23-2
+    summary: Setpoint 23.2 °C
+    steps:
+      - stepId: set-23-2
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 23.2 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 23.2
+      - stepId: read-23-2
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-23-4
+    summary: Setpoint 23.4 °C
+    steps:
+      - stepId: set-23-4
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 23.4 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 23.4
+      - stepId: read-23-4
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-23-6
+    summary: Setpoint 23.6 °C
+    steps:
+      - stepId: set-23-6
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 23.6 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 23.6
+      - stepId: read-23-6
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-23-8
+    summary: Setpoint 23.8 °C
+    steps:
+      - stepId: set-23-8
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 23.8 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 23.8
+      - stepId: read-23-8
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-24
+    summary: Setpoint 24 °C
+    steps:
+      - stepId: set-24
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 24 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 24
+      - stepId: read-24
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-24-2
+    summary: Setpoint 24.2 °C
+    steps:
+      - stepId: set-24-2
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 24.2 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 24.2
+      - stepId: read-24-2
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-24-4
+    summary: Setpoint 24.4 °C
+    steps:
+      - stepId: set-24-4
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 24.4 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 24.4
+      - stepId: read-24-4
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-24-6
+    summary: Setpoint 24.6 °C
+    steps:
+      - stepId: set-24-6
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 24.6 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 24.6
+      - stepId: read-24-6
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-24-8
+    summary: Setpoint 24.8 °C
+    steps:
+      - stepId: set-24-8
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 24.8 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 24.8
+      - stepId: read-24-8
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-25
+    summary: Setpoint 25 °C
+    steps:
+      - stepId: set-25
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 25 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 25
+      - stepId: read-25
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-25-2
+    summary: Setpoint 25.2 °C
+    steps:
+      - stepId: set-25-2
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 25.2 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 25.2
+      - stepId: read-25-2
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-25-4
+    summary: Setpoint 25.4 °C
+    steps:
+      - stepId: set-25-4
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 25.4 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 25.4
+      - stepId: read-25-4
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-25-6
+    summary: Setpoint 25.6 °C
+    steps:
+      - stepId: set-25-6
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 25.6 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 25.6
+      - stepId: read-25-6
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-25-8
+    summary: Setpoint 25.8 °C
+    steps:
+      - stepId: set-25-8
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 25.8 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 25.8
+      - stepId: read-25-8
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28
+  - workflowId: setpoint-26
+    summary: Setpoint 26 °C
+    steps:
+      - stepId: set-26
+        operationId: setSetpoint
+        requestBody:
+          payload: { "celsius": 26 }
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius == 26
+      - stepId: read-26
+        operationId: getTemperature
+        successCriteria:
+          - condition: $statusCode == 200
+          - condition: $response.body#/celsius >= 16 && $response.body#/celsius <= 28

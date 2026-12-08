@@ -26,7 +26,7 @@ def test_export_writes_the_packaged_files(tmp_path: Path) -> None:
     assert sorted(out.getvalue().splitlines()) == [str(path) for path in written]
     package = ROOT / "src" / "thermostat_simulator"
     packaged = [*package.glob("openapi/*.yaml"), *package.glob("arazzo/*.yaml")]
-    assert len(written) == 5
+    assert len(written) == 11
     assert {p.relative_to(target): p.read_bytes() for p in written} == {
         p.relative_to(package): p.read_bytes() for p in packaged
     }
@@ -77,22 +77,36 @@ def test_readings_with_setpoints_and_a_count() -> None:
 
 
 def test_the_readme_image_is_generated() -> None:
-    from thermostat_simulator.page.explain import plan_named, plan_svg, svg
+    from thermostat_simulator.page.arazzo import plan_named
+    from thermostat_simulator.page.images import plan_svg, svg
 
     image = ROOT / "docs" / "theory-of-operation.svg"
     assert image.read_text(encoding="utf-8") == svg(1), "regenerate with: make docs"
-    sweep = ROOT / "docs" / "setpoint-sweep.svg"
-    assert sweep.read_text(encoding="utf-8") == plan_svg(
-        1, plan_named("setpoint-sweep")
-    ), "regenerate with: make docs"
+    for name in ("setpoint-sweep", "fan-grid"):
+        drawn = (ROOT / "docs" / f"{name}.svg").read_text(encoding="utf-8")
+        assert drawn == plan_svg(1, plan_named(name)), "regenerate with: make docs"
 
 
-def test_the_readme_call_list_is_run_one() -> None:
-    from thermostat_simulator.page.explain import sequence_text
+def test_the_list_of_calls_is_run_one() -> None:
+    from thermostat_simulator.page.walk import sequence_text
+
+    calls = (ROOT / "docs" / "calls-in-run-1.txt").read_text(encoding="utf-8")
+    assert calls == sequence_text(1), "regenerate with: make docs"
+
+
+def test_the_readme_lists_every_plan_and_what_it_reads() -> None:
+    from thermostat_simulator.page.arazzo import plans
+    from thermostat_simulator.page.walk import case_calls
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    block = readme.split("```calls\n", 1)[1].split("```", 1)[0]
-    assert block == sequence_text(1), "regenerate with: make docs"
+    for plan in plans():
+        assert f"[`{plan.file}`](src/thermostat_simulator/arazzo/{plan.file})" in readme
+        if plan.name in ("temperature-check", "fine-sweep"):
+            continue  # one reading, in the table of every run, and 50
+        for case in plan.cases:
+            calls = [c for c in case_calls(1, plan, case) if c.kind != "Setup"]
+            reads = ", ".join(str(c.read) for c in calls if c.read is not None)
+            assert f"| {reads} |" in readme, plan.name
 
 
 def test_serve(monkeypatch: pytest.MonkeyPatch) -> None:

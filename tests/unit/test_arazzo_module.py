@@ -47,23 +47,40 @@ def test_holds(condition: str, status: int, body: Any, expected: bool) -> None:
     assert holds(condition, status, body) is expected
 
 
-def test_a_file_must_hold_one_case() -> None:
+def test_a_file_may_hold_several_cases() -> None:
     document = {
-        "info": {"title": "Two"},
+        "info": {"title": "Thermostat two"},
         "workflows": [
-            {"workflowId": "a", "summary": "A", "steps": []},
+            {"workflowId": "a", "summary": "A", "steps": [{"workflowId": "c"}]},
             {"workflowId": "b", "summary": "B", "steps": []},
+            {"workflowId": "c", "steps": []},
         ],
     }
-    with pytest.raises(ValueError, match="holds 2 cases, not one"):
-        parse("two.arazzo.yaml", document)
+    plan = parse("knilb-plan-two.arazzo.yaml", document)
+    assert (plan.name, plan.label) == ("two", "Two")
+    first, second = plan.cases
+    assert (first.name, second.name) == ("A", "B")
+    assert [(c.kind, c.summary) for c in first.clauses] == [("Sequence", "")]
+    assert second.clauses == ()
+
+
+def test_plan_named() -> None:
+    plan = arazzo.plan_named("temperature-soak")
+    assert plan.file == "knilb-plan-temperature-soak.arazzo.yaml"
+    with pytest.raises(KeyError):
+        arazzo.plan_named("other")
 
 
 def test_the_clauses_in_order() -> None:
-    check, _, _, sweep = arazzo.plans()
-    assert check.name == "temperature-check"
+    (check,) = arazzo.plan_named("temperature-check").cases
+    (sweep,) = arazzo.plan_named("setpoint-sweep").cases
     assert [c.kind for c in check.clauses] == ["Setup", "Steps"]
     assert [c.kind for c in sweep.clauses] == ["Setup"] + ["Sequence"] * 9
     first = sweep.clauses[1].steps[0]
     assert first.request == 'POST /setpoint {"celsius": 17}'
     assert first.conditions == ("$statusCode == 200", "$response.body#/celsius == 17")
+
+
+def test_a_query_parameter_is_part_of_the_request() -> None:
+    vents, _, _ = arazzo.plan_named("airflow-check").cases
+    assert vents.clauses[1].steps[0].request == "GET /airflow?vent=1"
